@@ -1,0 +1,55 @@
+name: Release Obsidian plugin
+
+# Pushing a tag that equals the version in manifest.json builds the plugin
+# and publishes a GitHub Release with the files BRAT installs.
+on:
+  push:
+    tags:
+      - "*"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build plugin
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Validate release tag
+        run: |
+          node -e '
+            const fs = require("fs");
+            const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+            const versions = JSON.parse(fs.readFileSync("versions.json", "utf8"));
+            const tag = process.env.GITHUB_REF_NAME;
+            if (tag !== manifest.version) {
+              console.error("Release tag " + tag + " must exactly match manifest version " + manifest.version);
+              process.exit(1);
+            }
+            if (!versions[tag]) {
+              console.error("versions.json has no entry for " + tag);
+              process.exit(1);
+            }
+          '
+
+      - name: Create release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          gh release create "$tag" \
+            --title="$tag" \
+            --notes-file="CHANGELOG.md" \
+            main.js manifest.json styles.css versions.json

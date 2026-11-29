@@ -1,0 +1,46 @@
+{
+  "name": "md2word-review",
+  "version": "0.1.0",
+  "description": "Word-style track changes and comments in Markdown, exported to native Word revisions via Pandoc.",
+  "main": "main.js",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EdgerHao/MD2Word-Review.git"
+  },
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "typecheck": "tsc -noEmit -skipLibCheck",
+    "lint": "eslint \"src/**/*.ts\"",
+    "test": "node test/run.mjs"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "track-changes",
+    "review",
+    "comments",
+    "pandoc",
+    "docx",
+    "word"
+  ],
+  "author": "EdgerHao",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "6.8.1",
+    "@codemirror/state": "6.5.0",
+    "@codemirror/view": "6.38.6",
+    "@types/node": "20.19.41",
+    "esbuild": "0.28.0",
+    "eslint": "10.8.0",
+    "eslint-plugin-obsidianmd": "0.4.2",
+    "obsidian": "1.13.1",
+    "tslib": "2.6.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.65.0"
+  }
+}
