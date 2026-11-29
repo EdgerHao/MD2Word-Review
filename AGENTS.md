@@ -30,6 +30,7 @@ npm run lint          # eslint
 npm test              # plain Node test scripts, no framework; pass a name to run one file
 npm run build         # typecheck + minified production bundle -> main.js
 npm run build:dev     # readable bundle with inline sourcemaps and debug hooks
+npm run perf          # timings on a thesis-sized document (~225k characters, 960 marks); reports, asserts nothing
 ```
 
 The tests import the TypeScript sources directly (Node ≥ 22.6 strips types).

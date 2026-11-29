@@ -14,7 +14,8 @@
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "typecheck": "tsc -noEmit -skipLibCheck",
     "lint": "eslint \"src/**/*.ts\"",
-    "test": "node test/run.mjs"
+    "test": "node test/run.mjs",
+    "perf": "node --import ./test/preload.mjs test/perf-bench.mjs"
   },
   "keywords": [
     "obsidian",
