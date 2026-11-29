@@ -1,0 +1,695 @@
+/* MD2Word-Review — styles
+ *
+ * Conventions:
+ *  - `mwr-` prefix on every class to avoid clashes.
+ *  - Colours use Obsidian CSS variables where possible so themes drive them.
+ *  - Inline rendering must be visually quiet enough to read prose around it.
+ *
+ * Three surfaces share most rules:
+ *   - marks this plugin draws itself          .mwr-addition …
+ *   - Obsidian's own inline-HTML widgets      .cm-html-embed > .insertion …
+ *   - reading view                           .mwr-rm.insertion …
+ *
+ * Adapted from obsidian-track-changes (MIT).
+ */
+
+/* ---------- Colour variables ---------- */
+body {
+  --mwr-intensity: 1;
+  --mwr-add-rgb: 56, 161, 105;
+  --mwr-del-rgb: 220, 38, 38;
+  --mwr-highlight-rgb: 252, 211, 77;
+  --mwr-you-rgb: 0, 122, 204;
+  --mwr-others-rgb: 167, 60, 221;
+  --mwr-aitext-start: #f97316;
+  --mwr-aitext-end: #a855f7;
+
+  --mwr-add-bg: rgba(var(--mwr-add-rgb), calc(0.14 * var(--mwr-intensity)));
+  --mwr-del-bg: rgba(var(--mwr-del-rgb), calc(0.10 * var(--mwr-intensity)));
+  --mwr-highlight-bg: rgba(var(--mwr-highlight-rgb), calc(0.32 * var(--mwr-intensity)));
+  --mwr-comment-bg: rgba(var(--mwr-you-rgb), calc(0.10 * var(--mwr-intensity)));
+  --mwr-sub-old-bg: rgba(var(--mwr-del-rgb), calc(0.08 * var(--mwr-intensity)));
+  --mwr-sub-new-bg: rgba(var(--mwr-add-rgb), calc(0.14 * var(--mwr-intensity)));
+  --mwr-sub-changed-bg: rgba(120, 120, 140, calc(0.22 * var(--mwr-intensity)));
+}
+.theme-dark {
+  --mwr-add-bg: rgba(var(--mwr-add-rgb), calc(0.34 * var(--mwr-intensity)));
+  --mwr-del-bg: rgba(var(--mwr-del-rgb), calc(0.30 * var(--mwr-intensity)));
+  --mwr-highlight-bg: rgba(var(--mwr-highlight-rgb), calc(0.46 * var(--mwr-intensity)));
+  --mwr-comment-bg: rgba(var(--mwr-you-rgb), calc(0.30 * var(--mwr-intensity)));
+  --mwr-sub-old-bg: rgba(var(--mwr-del-rgb), calc(0.24 * var(--mwr-intensity)));
+  --mwr-sub-new-bg: rgba(var(--mwr-add-rgb), calc(0.34 * var(--mwr-intensity)));
+  --mwr-sub-changed-bg: rgba(180, 180, 200, calc(0.30 * var(--mwr-intensity)));
+}
+
+/* ---------- Author hue palette ----------
+ *
+ * The hue index is set by JS via data-mwr-hue="0..7" (see src/core/authors.ts).
+ * One rule per index sets --mwr-hue; the selectors below consume it. */
+[data-mwr-hue="0"] { --mwr-hue: 210; } /* blue */
+[data-mwr-hue="1"] { --mwr-hue: 280; } /* purple */
+[data-mwr-hue="2"] { --mwr-hue: 150; } /* green */
+[data-mwr-hue="3"] { --mwr-hue: 30; }  /* orange */
+[data-mwr-hue="4"] { --mwr-hue: 340; } /* pink */
+[data-mwr-hue="5"] { --mwr-hue: 190; } /* teal */
+[data-mwr-hue="6"] { --mwr-hue: 50; }  /* yellow */
+[data-mwr-hue="7"] { --mwr-hue: 0; }   /* red — Claude */
+
+/* ---------- Inline marks: the operation ---------- */
+.mwr-addition,
+.cm-html-embed > .insertion,
+.mwr-rm.insertion {
+  background: var(--mwr-add-bg);
+}
+.mwr-deletion,
+.cm-html-embed > .deletion {
+  background: var(--mwr-del-bg);
+  text-decoration: line-through;
+  text-decoration-color: rgba(var(--mwr-del-rgb), 0.75);
+}
+.mwr-highlight,
+.cm-html-embed > .mark,
+.mwr-rm.mark {
+  background: var(--mwr-highlight-bg);
+}
+/* AI-written text: a two-colour gradient on the glyphs (orange → violet). */
+.mwr-aitext,
+.cm-html-embed > .aitext,
+.mwr-rm.aitext {
+  color: var(--text-normal);
+  background-image: linear-gradient(90deg, var(--mwr-aitext-start), var(--mwr-aitext-end));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .mwr-aitext,
+  .cm-html-embed > .aitext,
+  .mwr-rm.aitext {
+    -webkit-text-fill-color: transparent;
+  }
+}
+.mwr-sub-old,
+.mwr-raw-old {
+  background: var(--mwr-sub-old-bg);
+  text-decoration: line-through;
+  text-decoration-color: rgba(var(--mwr-del-rgb), 0.75);
+}
+.mwr-sub-new,
+.mwr-raw-new {
+  background: var(--mwr-sub-new-bg);
+}
+.mwr-sub-changed {
+  background: var(--mwr-sub-changed-bg);
+  border-radius: 2px;
+}
+.mwr-arrow {
+  color: var(--text-muted);
+  font-size: 0.9em;
+  cursor: pointer;
+  padding: 0 0.15em;
+}
+/* An insertion that is still empty: a thin bar so it can be seen and found. */
+.mwr-empty-mark {
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  border-left: 2px solid rgba(var(--mwr-add-rgb), 0.9);
+  vertical-align: baseline;
+}
+
+/* ---------- Inline marks: the author ----------
+ *
+ * In the editors the author is an underline in their hue; the background stays
+ * free for the operation colour. Reading view leaves it out on purpose. */
+.markdown-source-view .mwr-addition[data-mwr-hue],
+.markdown-source-view .mwr-deletion[data-mwr-hue],
+.markdown-source-view .mwr-highlight[data-mwr-hue],
+.markdown-source-view .mwr-aitext[data-mwr-hue],
+.markdown-source-view .mwr-sub-old[data-mwr-hue],
+.markdown-source-view .mwr-sub-new[data-mwr-hue],
+.markdown-source-view .cm-html-embed[data-mwr-hue] > span,
+.markdown-source-view .mwr-rm[data-mwr-hue] {
+  border-bottom: 2px solid hsla(var(--mwr-hue), 70%, 50%, 0.55);
+}
+
+/* ---------- Tags ----------
+ *
+ * In Live Preview a tag is hidden with a mark decoration rather than a replace
+ * decoration, so that it can never collide with the range Obsidian replaces
+ * with its own widget. In Source mode the same tag is merely tinted. */
+.mwr-hide {
+  display: none;
+}
+.mwr-tag {
+  color: var(--text-faint);
+  font-size: 0.86em;
+  font-family: var(--font-monospace);
+  background: var(--background-modifier-hover);
+  border-radius: 3px;
+}
+.mwr-tag-comment {
+  background: var(--mwr-comment-bg);
+  color: var(--text-muted);
+}
+
+/* ---------- Comments ---------- */
+/* Obsidian's widget for a comment's start or end element shows the raw
+ * markup; hide it — the chip and the tinted range replace it. */
+.cm-html-embed:has(> .comment-start),
+.cm-html-embed:has(> .comment-end) {
+  display: none !important;
+}
+.mwr-comment-anchor {
+  background: hsla(var(--mwr-hue, 200), 70%, 55%, 0.14);
+}
+.markdown-source-view .mwr-comment-anchor[data-mwr-hue] {
+  background: hsla(var(--mwr-hue), 70%, 55%, 0.14);
+}
+
+.mwr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  margin: 0 2px;
+  border-radius: 10px;
+  font-size: 0.72em;
+  line-height: 1.5;
+  cursor: pointer;
+  user-select: none;
+  vertical-align: middle;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  white-space: nowrap;
+}
+.mwr-chip:hover {
+  background: var(--background-modifier-hover);
+}
+@keyframes mwr-flash {
+  0%, 33%, 66%, 100% {
+    box-shadow: 0 0 0 0 var(--interactive-accent);
+    filter: brightness(1);
+  }
+  16%, 50%, 83% {
+    box-shadow: 0 0 0 2px var(--interactive-accent);
+    filter: brightness(1.25);
+  }
+}
+.mwr-card-flash {
+  animation: mwr-flash 1.2s ease-in-out;
+}
+.mwr-chip[data-mwr-hue] {
+  border-color: hsla(var(--mwr-hue), 70%, 55%, 0.4);
+  background: hsla(var(--mwr-hue), 70%, 55%, 0.08);
+}
+.mwr-chip-icon {
+  font-size: 0.7em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+  display: inline-flex;
+}
+.mwr-chip-icon .svg-icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+.mwr-chip-badge {
+  background: var(--background-modifier-border);
+  color: var(--text-muted);
+  border-radius: 8px;
+  font-size: 0.85em;
+  padding: 0 5px;
+  margin-left: 2px;
+}
+
+/* ---------- Reading view ---------- */
+.mwr-rm-hidden {
+  display: none;
+}
+.mwr-rm-deletion {
+  background: var(--mwr-del-bg);
+  text-decoration: line-through;
+  text-decoration-color: rgba(var(--mwr-del-rgb), 0.75);
+}
+.mwr-rm-comment {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: text-bottom;
+  margin: 0 2px;
+  color: hsla(var(--mwr-hue, 200), 70%, 50%, 0.9);
+  cursor: help;
+}
+.mwr-rm-comment .svg-icon {
+  width: 1em;
+  height: 1em;
+}
+.mwr-comment-block {
+  display: block;
+}
+
+/* ---------- Scope labels ---------- */
+.mwr-scope {
+  display: inline-block;
+  font-size: 0.7em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 1px 7px;
+  border-radius: 9px;
+  line-height: 1.6;
+  flex: none;
+}
+.mwr-header-title {
+  font-weight: 600;
+  font-size: 1.05em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mwr-scope-vault {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+/* ---------- Pending overview ---------- */
+.mwr-overview-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mwr-overview-title-row .mwr-header-title {
+  flex: 1;
+}
+.mwr-overview-rescan {
+  flex: none;
+}
+@keyframes mwr-spin {
+  to { transform: rotate(360deg); }
+}
+.mwr-spinning svg {
+  animation: mwr-spin 1s linear infinite;
+}
+.mwr-overview-filter {
+  width: 100%;
+}
+.mwr-overview-list {
+  gap: 6px;
+}
+.mwr-overview-row {
+  padding: 8px 10px;
+  gap: 6px;
+}
+.mwr-overview-row-active {
+  border-color: var(--interactive-accent);
+  background: var(--background-secondary);
+}
+.mwr-overview-name-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.mwr-overview-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mwr-overview-folder {
+  font-size: 0.78em;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mwr-overview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mwr-overview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8em;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  background: var(--background-modifier-border);
+  color: var(--text-muted);
+}
+.mwr-overview-chip-icon {
+  display: inline-flex;
+}
+.mwr-overview-chip-icon .svg-icon {
+  width: 12px;
+  height: 12px;
+}
+.mwr-chip-changes:not(.mwr-zero) {
+  background: var(--mwr-add-bg);
+  color: var(--text-normal);
+}
+.mwr-chip-comments:not(.mwr-zero) {
+  background: var(--mwr-comment-bg);
+  color: var(--text-normal);
+}
+.mwr-chip-highlights:not(.mwr-zero) {
+  background: var(--mwr-highlight-bg);
+  color: var(--text-normal);
+}
+.mwr-zero {
+  opacity: 0.55;
+}
+.mwr-status.mod-clickable {
+  cursor: pointer;
+}
+
+/* ---------- Review panel ---------- */
+.mwr-panel {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mwr-empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.mwr-header {
+  border-bottom: 1px solid var(--background-modifier-border);
+  padding-bottom: 8px;
+}
+.mwr-header-counts {
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+.mwr-header-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mwr-header-actions button {
+  font-size: 0.85em;
+}
+
+.mwr-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mwr-card {
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--background-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.mwr-card:hover {
+  border-color: var(--interactive-accent);
+}
+.mwr-line-ref {
+  font-size: 0.75em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex: 1;
+}
+/* Author/date meta row; hidden when there is neither an author nor a date. */
+.mwr-card-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.78em;
+  color: var(--text-muted);
+}
+.mwr-meta-author {
+  font-weight: 600;
+}
+.mwr-meta-date {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+.mwr-card-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mwr-card-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.mwr-card-toggle:hover {
+  color: var(--text-normal);
+}
+.mwr-thread-replies {
+  font-size: 0.75em;
+  color: var(--text-muted);
+  background: var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 1px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.mwr-card-preview {
+  display: none;
+  font-size: 0.9em;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mwr-card-collapsed {
+  gap: 4px;
+}
+.mwr-card-collapsed .mwr-card-preview {
+  display: block;
+}
+.mwr-card-collapsed .mwr-messages,
+.mwr-card-collapsed .mwr-reply,
+.mwr-card-collapsed .mwr-thread-anchor,
+.mwr-card-collapsed .mwr-diff,
+.mwr-card-collapsed .mwr-card-meta {
+  display: none;
+}
+/* The highlighted text a thread is anchored to, quoted inside its card. */
+.mwr-thread-anchor {
+  background: var(--mwr-highlight-bg);
+  border-left: 3px solid rgba(var(--mwr-highlight-rgb), 0.8);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mwr-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mwr-message {
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: var(--background-secondary);
+}
+.mwr-message.mwr-you {
+  background: rgba(var(--mwr-you-rgb), 0.08);
+  border-left: 3px solid rgba(var(--mwr-you-rgb), 0.5);
+}
+.mwr-message.mwr-named {
+  /* hue comes from [data-mwr-hue] below */
+}
+/* Obsidian disables selection in side panes; let users copy card text. */
+.mwr-message-body,
+.mwr-thread-anchor,
+.mwr-diff-added,
+.mwr-diff-removed,
+.mwr-diff-highlight {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mwr-message-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+  gap: 6px;
+}
+.mwr-message-author {
+  font-weight: 600;
+  flex: 1;
+}
+.mwr-message-date {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+  margin-left: 8px;
+}
+.mwr-message-body {
+  font-size: 0.92em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mwr-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+}
+.mwr-icon-btn:hover {
+  color: var(--text-error);
+  background: var(--background-modifier-hover);
+}
+.mwr-icon-btn.mwr-icon-accept {
+  color: var(--color-green);
+}
+.mwr-icon-btn.mwr-icon-reject {
+  color: var(--color-red);
+}
+.mwr-icon-btn.mwr-icon-neutral:hover {
+  color: var(--text-normal);
+}
+
+.mwr-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mwr-reply-input {
+  width: 100%;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 0.92em;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+}
+.mwr-reply-input:focus {
+  outline: none;
+  border-color: var(--interactive-accent);
+}
+.mwr-reply-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.mwr-btn-primary {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border: none;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85em;
+}
+.mwr-btn-primary:hover {
+  background: var(--interactive-accent-hover);
+}
+.mwr-card-actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+
+/* Diff blocks */
+.mwr-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.92em;
+}
+.mwr-diff-label {
+  font-size: 0.75em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.mwr-diff-added {
+  background: var(--mwr-add-bg);
+  border-left: 3px solid rgba(var(--mwr-add-rgb), 0.6);
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mwr-diff-removed {
+  background: var(--mwr-del-bg);
+  border-left: 3px solid rgba(var(--mwr-del-rgb), 0.5);
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-decoration: line-through;
+  text-decoration-color: rgba(var(--mwr-del-rgb), 0.6);
+}
+.mwr-diff-changed {
+  color: var(--text-normal);
+  border-radius: 2px;
+  background: var(--mwr-sub-changed-bg);
+}
+.mwr-diff-arrow {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  text-align: center;
+}
+.mwr-diff-highlight {
+  background: var(--mwr-highlight-bg);
+  border-left: 3px solid rgba(var(--mwr-highlight-rgb), 0.8);
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Author colour on cards and messages: a left border in the author's hue. */
+.mwr-message[data-mwr-hue],
+.mwr-card[data-mwr-hue],
+.mwr-diff[data-mwr-hue] {
+  border-left-color: hsla(var(--mwr-hue), 70%, 55%, 0.6);
+}
+
+/* ---------- Dialogs ---------- */
+.mwr-comment-modal .mwr-reply-input {
+  min-height: 6em;
+}
+.mwr-hint {
+  color: var(--text-faint);
+  font-size: 0.8em;
+  margin-top: 6px;
+}
+.mwr-finalize-modal .mwr-finalize-summary {
+  background: var(--background-secondary);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+.mwr-finalize-modal .mwr-finalize-summary ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.mwr-finalize-modal .mwr-finalize-buttons,
+.mwr-confirm-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}

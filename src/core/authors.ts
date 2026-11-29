@@ -1,20 +1,9 @@
-// Author detection and per-author color assignment.
+// Per-author colours. Each author name maps to one of eight hues; well-known
+// model names are pinned so the same model keeps its colour across notes.
+// Adapted from obsidian-track-changes (MIT).
 //
-// A CriticMarkup comment is "named" if its body starts with `<Name>:` where
-// `<Name>` is a single token (alpha-leading, \w/./- body, max 30 chars).
-// Otherwise it's unnamed — the local user, rendered as "You".
-//
-// Each named author gets a hue from a small palette. Well-known LLM names
-// (Claude, GPT, Gemini, …) are pinned to specific palette indices so the
-// same model gets the same color across documents. Unknown names fall
-// through to a hash. The palette itself lives in `styles.css` as
-// `--tc-author-hue-N` CSS variables.
+// The hues are declared in styles.css as `[data-mwr-hue="0…7"]` rules.
 
-export const AUTHOR_RE = /^\s*([A-Za-z][\w.-]{0,29})\s*:\s*/;
-
-// Hue indices match --tc-author-hue-N in styles.css:
-//   0 blue, 1 purple, 2 green, 3 orange, 4 pink, 5 teal, 6 yellow, 7 red.
-// Indices 4 and 6 are unused by KNOWN_AUTHORS — they remain available for the hash fallback.
 const KNOWN_AUTHORS: Record<string, number> = {
   claude: 7,
   gpt: 2,
@@ -31,6 +20,11 @@ const KNOWN_AUTHORS: Record<string, number> = {
   mistral: 3,
   mixtral: 3,
   llama: 5,
+  codex: 2,
+  glm: 4,
+  deepseek: 6,
+  qwen: 3,
+  kimi: 5,
 };
 
 export function authorHueIndex(name: string): number {
@@ -39,4 +33,18 @@ export function authorHueIndex(name: string): number {
   let h = 0;
   for (let i = 0; i < lower.length; i++) h = (h * 31 + lower.charCodeAt(i)) >>> 0;
   return h % 8;
+}
+
+export interface ResolvedAuthor {
+  /** What the interface shows. */
+  label: string;
+  /** The name a colour is derived from, or null for the local user. */
+  named: string | null;
+}
+
+/** The author of a mark: its own, else the local user's name, else "You". */
+export function resolveAuthor(metaAuthor: string | null, localAuthorName: string): ResolvedAuthor {
+  const local = localAuthorName.trim();
+  const named = metaAuthor ?? (local !== "" ? local : null);
+  return { label: named ?? "You", named };
 }

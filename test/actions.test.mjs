@@ -315,8 +315,8 @@ const act = (fn) => (src, ...args) => applyEdits(src, fn(parse(src), ...args));
   const p = parse(src);
   const summary = summarizeFinalize(p, DEFAULT_FINALIZE);
   assert.deepEqual(summary, {
-    additionsAccepted: 0,
-    additionsRejected: 1,
+    additionsAccepted: 1,
+    additionsRejected: 0,
     deletionsAccepted: 0,
     deletionsRejected: 1,
     substitutionsAccepted: 0,
@@ -325,9 +325,9 @@ const act = (fn) => (src, ...args) => applyEdits(src, fn(parse(src), ...args));
     aitext: 1,
     comments: 1,
   });
-  // Defaults keep the original prose and drop every discussion.
-  assert.equal(applyEdits(src, finalizeEdits(p, DEFAULT_FINALIZE)), "一旧，高亮，AI。\n\n二xy");
-  const keep = { ...DEFAULT_FINALIZE, additions: "accept", stripHighlights: false, stripAitext: false };
+  // Defaults keep what was written, keep the original where it was cut, and drop every discussion.
+  assert.equal(applyEdits(src, finalizeEdits(p, DEFAULT_FINALIZE)), "一新旧，高亮，AI。\n\n二xy");
+  const keep = { ...DEFAULT_FINALIZE, stripHighlights: false, stripAitext: false };
   assert.equal(applyEdits(src, finalizeEdits(p, keep)), `一新旧，${mark("高亮")}，${ai("AI")}。\n\n二xy`);
   assert.equal(renderClean(p, "accept"), "一新，高亮，AI。\n\n二xy");
   assert.equal(renderClean(p, "reject"), "一旧，高亮，AI。\n\n二xy");
@@ -337,7 +337,7 @@ const act = (fn) => (src, ...args) => applyEdits(src, fn(parse(src), ...args));
   const whole = `${ins("整段新增")}\n\n甲${del("旧")}${ins("新")}乙`;
   assert.equal(
     applyEdits(whole, finalizeEdits(parse(whole), { ...DEFAULT_FINALIZE, substitutions: "accept" })),
-    "\n\n甲新乙",
+    "整段新增\n\n甲新乙",
   );
 }
 

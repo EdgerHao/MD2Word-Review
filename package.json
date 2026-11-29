@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "node esbuild.config.mjs",
+    "build:dev": "node esbuild.config.mjs development",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "typecheck": "tsc -noEmit -skipLibCheck",
     "lint": "eslint \"src/**/*.ts\"",

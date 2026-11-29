@@ -65,9 +65,9 @@ export interface FinalizeOptions {
   stripComments: boolean;
 }
 
-/** The conservative reading of "finalize": keep the original prose, drop every discussion. */
+/** The usual reading of "finalize": keep what was written, keep the original where it was cut, drop every discussion. */
 export const DEFAULT_FINALIZE: FinalizeOptions = {
-  additions: "reject",
+  additions: "accept",
   deletions: "reject",
   substitutions: "reject",
   stripHighlights: true,

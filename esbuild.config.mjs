@@ -8,7 +8,11 @@ if you want to view the source, please visit the github repository of this plugi
 */
 `;
 
-const prod = process.argv[2] === "production";
+// node esbuild.config.mjs production   — minified, no sourcemap, debug hooks removed (releases)
+// node esbuild.config.mjs development — one readable build with inline sourcemaps (dev installs)
+// node esbuild.config.mjs watch       — rebuild on change (needs a separate reload step)
+const mode = process.argv[2] ?? "development";
+const prod = mode === "production";
 
 const context = await esbuild.context({
   banner: { js: banner },
@@ -35,13 +39,15 @@ const context = await esbuild.context({
   logLevel: "info",
   sourcemap: prod ? false : "inline",
   treeShaking: true,
+  // A build-time flag: the debug hooks guarded by it are dead code in release builds.
+  define: { __MWR_DEV: prod ? "false" : "true" },
   outfile: "main.js",
   minify: prod,
 });
 
-if (prod) {
+if (mode === "watch") {
+  await context.watch();
+} else {
   await context.rebuild();
   process.exit(0);
-} else {
-  await context.watch();
 }

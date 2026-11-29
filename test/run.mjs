@@ -15,7 +15,7 @@ const files = readdirSync(here)
 let failed = 0;
 for (const f of files) {
   const started = Date.now();
-  const result = spawnSync(process.execPath, [path.join(here, f)], { stdio: "inherit" });
+  const result = spawnSync(process.execPath, ["--import", path.join(here, "preload.mjs"), path.join(here, f)], { stdio: "inherit" });
   const ms = Date.now() - started;
   if (result.status === 0) {
     console.log(`  ✓ ${f} (${ms} ms)`);

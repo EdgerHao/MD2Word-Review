@@ -9,6 +9,8 @@ export default [
     languageOptions: {
       parser: tsparser,
       parserOptions: { project: "./tsconfig.json", tsconfigRootDir: import.meta.dirname },
+      // Set by esbuild at build time (see esbuild.config.mjs and src/env.d.ts).
+      globals: { __MWR_DEV: "readonly" },
     },
     rules: {
       // Misfires on proper nouns (CriticMarkup, Markdown, Cmd/Ctrl) and on ISO timestamps.

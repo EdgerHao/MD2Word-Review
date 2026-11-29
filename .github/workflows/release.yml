@@ -44,6 +44,19 @@ jobs:
             }
           '
 
+      - name: Extract this version's notes from the changelog
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          # The section headed "## <tag>" up to the next "## " heading.
+          awk -v tag="$tag" '
+            $0 ~ "^## " tag "([[:space:]]|$)" { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "CHANGELOG.md has no section for $tag" >&2; exit 1
+          fi
+
       - name: Create release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -51,5 +64,5 @@ jobs:
           tag="${GITHUB_REF#refs/tags/}"
           gh release create "$tag" \
             --title="$tag" \
-            --notes-file="CHANGELOG.md" \
+            --notes-file="release-notes.md" \
             main.js manifest.json styles.css versions.json
