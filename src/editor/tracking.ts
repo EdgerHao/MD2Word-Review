@@ -1,0 +1,89 @@
+// The editor side of tracking mode: a transaction filter that turns the user's
+// plain edits into RVM marks before they reach the document. The pure text
+// rewrite lives in core/tracking.ts; here we turn the result back into a
+// minimal change so undo history stays transaction-by-transaction.
+
+import { Annotation, EditorSelection, EditorState, type Extension, type Transaction } from "@codemirror/state";
+import { editorLivePreviewField } from "obsidian";
+
+import { trackEdit, type EditOp } from "../core/tracking.ts";
+import { stamp } from "../core/writer.ts";
+import type { DateStyle } from "../core/writer.ts";
+
+const TRACKED = Annotation.define<boolean>();
+
+export interface TrackingOptions {
+  enabled: () => boolean;
+  localAuthorName: () => string;
+  dateStyle: () => DateStyle;
+}
+
+/** The single change an edit describes, from CodeMirror's change set, or null. */
+function editOf(tr: Transaction): EditOp | null {
+  if (tr.changes.empty) return null;
+  let from = Infinity;
+  let to = -1;
+  let inserted = "";
+  // Changes are sorted; concatenate their inserts in document order.
+  tr.changes.iterChanges((a, b, _a2, _b2, insert) => {
+    from = Math.min(from, a);
+    to = Math.max(to, b);
+    inserted += insert.toString();
+  });
+  if (to < 0) return null;
+  return { from, to, insert: inserted };
+}
+
+/** The common prefix/suffix of two strings — enough to turn a rewrite into one change. */
+function diffRange(before: string, after: string): { from: number; to: number; insert: string } {
+  let p = 0;
+  const min = Math.min(before.length, after.length);
+  while (p < min && before.charCodeAt(p) === after.charCodeAt(p)) p++;
+  let s = 0;
+  while (
+    s < min - p &&
+    before.charCodeAt(before.length - 1 - s) === after.charCodeAt(after.length - 1 - s)
+  ) s++;
+  return { from: p, to: before.length - s, insert: after.slice(p, after.length - s) };
+}
+
+/**
+ * Filter that rewrites user edits as tracked changes when tracking is on.
+ * Only genuine text-input, paste and delete events are transformed; undo,
+ * plugin writes (annotated) and other programmatic changes pass through.
+ */
+export function trackingExtension(options: TrackingOptions): Extension {
+  return EditorState.transactionFilter.of((tr: Transaction) => {
+    if (tr.annotation(TRACKED) || !tr.docChanged || !options.enabled()) return tr;
+    const input = tr.isUserEvent("input") || tr.isUserEvent("paste") || tr.isUserEvent("delete") || tr.isUserEvent("input.composition");
+    if (!input) return tr;
+    // Tracking is an editor-only feature.
+    if (tr.startState.field(editorLivePreviewField, false) !== true) return tr;
+
+    const op = editOf(tr);
+    if (!op) return tr;
+    const source = tr.startState.doc.toString();
+    const st = stamp(options.localAuthorName(), options.dateStyle());
+    const result = trackEdit(source, op, st, options.localAuthorName());
+    if (result.source === source) {
+      // A no-op in the markup sense (e.g. typing in a deletion) — absorb the edit.
+      return [];
+    }
+
+    const change = diffRange(source, result.source);
+    return {
+      changes: change,
+      selection: EditorSelection.cursor(result.cursor),
+      annotations: TRACKED.of(true),
+      scrollIntoView: true,
+    };
+  });
+}
+
+/** Annotation value plugin-originated writes attach so they bypass the filter. */
+export const trackedBypass = TRACKED.of(true);
+
+/** Exposed for tests: the rewrite of one edit, with a fixed stamp. */
+export function trackedSource(source: string, op: EditOp, author: string, dateStyle: DateStyle): string {
+  return trackEdit(source, op, stamp(author, dateStyle), author).source;
+}

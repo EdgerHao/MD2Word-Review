@@ -37,6 +37,7 @@ import { cursorSkipExtension } from "./editor/cursor-skip.ts";
 import { widgetAugmentation } from "./editor/augment.ts";
 import { makeReadingPostProcessor } from "./reading.ts";
 import { coerceMode, cycleMode, type PreviewMode } from "./preview-mode.ts";
+import { trackingExtension, trackedBypass } from "./editor/tracking.ts";
 import { ConfirmActionModal, REVIEW_VIEW_TYPE, ReviewPanelView, type PanelHost } from "./panel/review-view.ts";
 import { OVERVIEW_VIEW_TYPE, PendingOverviewView, type OverviewHost } from "./panel/overview-view.ts";
 import { FinalizeModal } from "./panel/finalize.ts";
@@ -72,6 +73,7 @@ export default class Md2WordReviewPlugin extends Plugin {
   private index!: VaultIndex;
   private statusBarEl: HTMLElement | null = null;
   private modeButtonEl: HTMLElement | null = null;
+  private trackButtonEl: HTMLElement | null = null;
   /** Preview mode chosen per note, remembered while the vault is open. */
   private noteModes = new Map<string, PreviewMode>();
   /** Markdown views that already have the title-bar mode button. */
@@ -155,6 +157,12 @@ export default class Md2WordReviewPlugin extends Plugin {
     this.modeButtonEl.addEventListener("click", () => this.cyclePreviewMode());
     this.refreshModeButtons();
 
+    // Track-changes toggle in the status bar.
+    this.trackButtonEl = this.addStatusBarItem();
+    this.trackButtonEl.addClass("mwr-track-status", "mod-clickable");
+    this.trackButtonEl.addEventListener("click", () => void this.toggleTracking());
+    this.refreshTrackButton();
+
     // Title-bar buttons live on each markdown view; attach when a view appears.
     const attachTitleButtons = (): void => {
       for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
@@ -216,6 +224,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       readingMode: coerceMode(stored.readingMode),
       previewMode: coerceMode(stored.previewMode, "accept"),
       showViewButtons: stored.showViewButtons !== false,
+      trackChanges: stored.trackChanges === true,
       panelLocation: stored.panelLocation === "split" ? "split" : "sidebar",
       readingShowComments: stored.readingShowComments !== false,
       confirmBeforeDelete: stored.confirmBeforeDelete !== false,
@@ -355,6 +364,22 @@ export default class Md2WordReviewPlugin extends Plugin {
     }
   }
 
+  /** Toggle whether ordinary edits become tracked changes. */
+  private async toggleTracking(): Promise<void> {
+    this.settings.trackChanges = !this.settings.trackChanges;
+    await this.saveSettings();
+    this.refreshTrackButton();
+    new Notice(this.settings.trackChanges ? t("track.on") : t("track.off"));
+  }
+
+  private refreshTrackButton(): void {
+    if (!this.trackButtonEl) return;
+    const on = this.settings.trackChanges;
+    this.trackButtonEl.setText(on ? t("track.onShort") : t("track.offShort"));
+    this.trackButtonEl.toggleClass("is-active", on);
+    this.trackButtonEl.setAttr("aria-label", t("track.toggle"));
+  }
+
   /** Add a mode button to a markdown view's title bar, once per view. */
   private addTitleButton(view: MarkdownView): void {
     if (!this.settings.showViewButtons || this.titledViews.has(view)) return;
@@ -379,6 +404,11 @@ export default class Md2WordReviewPlugin extends Plugin {
       reviewDecorations({ onOpenPanel, shouldOpenPanel, highlightChangedChars: () => this.settings.highlightChangedChars, revealChanges, revealComments, localAuthorName }),
       cursorSkipExtension({ revealChanges, revealComments }),
       widgetAugmentation({ onOpenPanel, shouldOpenPanel, localAuthorName }),
+      trackingExtension({
+        enabled: () => this.settings.trackChanges,
+        localAuthorName,
+        dateStyle: () => this.settings.dateStyle,
+      }),
     ];
   }
 
@@ -398,6 +428,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       { id: "open-pending-overview", nameKey: "cmd.openOverview", icon: "list-checks", run: () => void this.openOverview() },
       { id: "rescan-pending-changes", nameKey: "cmd.rescan", run: () => void this.index.scanAll() },
       { id: "cycle-preview-mode", nameKey: "cmd.cyclePreview", icon: "eye", run: () => this.cyclePreviewMode() },
+      { id: "toggle-tracking", nameKey: "cmd.toggleTracking", icon: "pencil", run: () => void this.toggleTracking() },
     ];
     for (const mode of ["all", "accept", "reject"] as const) {
       this.addCommand({
@@ -731,6 +762,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       cm.dispatch({
         changes: built.edits.map((e) => ({ from: e.from, to: e.to, insert: e.insert })),
         selection: cursor === null ? undefined : { anchor: cursor },
+        annotations: trackedBypass,
         scrollIntoView: true,
       });
     } else {
@@ -870,7 +902,7 @@ export default class Md2WordReviewPlugin extends Plugin {
         cm.dispatch({
           changes: prepared.edits.map((e) => ({ from: e.from, to: e.to, insert: e.insert })),
           selection: options.cursorAfter !== undefined ? { anchor: options.cursorAfter } : undefined,
-          annotations: isolateHistory.of("full"),
+          annotations: [isolateHistory.of("full"), trackedBypass],
         });
         this.afterWrite(file, cm.state.doc.toString());
         return true;

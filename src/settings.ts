@@ -35,6 +35,8 @@ export interface PluginSettings {
   previewMode: PreviewMode;
   /** Show the preview-mode and track-changes buttons in the title and status bars. */
   showViewButtons: boolean;
+  /** When on, ordinary edits become tracked changes. */
+  trackChanges: boolean;
   /** Show a change's tags while the cursor is on it. Off keeps the note looking the way it will read. */
   revealChangeMarkupAtCursor: boolean;
   revealCommentMarkup: boolean;
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   readingMode: "accept",
   previewMode: "accept",
   showViewButtons: true,
+  trackChanges: false,
   revealChangeMarkupAtCursor: false,
   revealCommentMarkup: false,
   clickMarksToOpenPanel: false,
@@ -177,6 +180,11 @@ export class ReviewSettingsTab extends PluginSettingTab {
             name: t("settings.showViewButtons"),
             desc: t("settings.showViewButtonsDesc"),
             control: { type: "toggle", key: "showViewButtons" },
+          },
+          {
+            name: t("settings.trackChanges"),
+            desc: t("settings.trackChangesDesc"),
+            control: { type: "toggle", key: "trackChanges" },
           },
           {
             name: t("settings.readingShowComments"),

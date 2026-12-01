@@ -7,6 +7,7 @@ const en = {
   "cmd.rescan": "Rescan vault for pending changes",
   "cmd.cyclePreview": "Cycle preview mode (show all / accept / reject)",
   "cmd.setPreview": "Preview: {mode}",
+  "cmd.toggleTracking": "Toggle tracked-changes mode",
   "cmd.finalize": "Finalize for publish",
   "cmd.acceptAll": "Accept all changes",
   "cmd.rejectAll": "Reject all changes",
@@ -248,6 +249,13 @@ const en = {
   "preview.accept": "Accepted",
   "preview.reject": "Rejected",
   "preview.cycle": "Preview mode: {mode} (click to cycle)",
+  "settings.trackChanges": "Track changes while typing",
+  "settings.trackChangesDesc": "Turn typing and deleting into tracked insertions and deletions, like Word's Track Changes.",
+  "track.on": "Track changes on",
+  "track.off": "Track changes off",
+  "track.onShort": "Tracking: on",
+  "track.offShort": "Tracking: off",
+  "track.toggle": "Toggle tracked-changes mode",
 };
 
 export type Strings = typeof en;

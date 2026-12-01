@@ -8,6 +8,7 @@ const zhCN: Strings = {
   "cmd.rescan": "重新扫描全库待审项",
   "cmd.cyclePreview": "切换预览模式（全部 / 接受后 / 拒绝后）",
   "cmd.setPreview": "预览模式：{mode}",
+  "cmd.toggleTracking": "切换修订追踪模式",
   "cmd.finalize": "定稿（清理全部审阅标记）",
   "cmd.acceptAll": "接受全部修订",
   "cmd.rejectAll": "拒绝全部修订",
@@ -249,6 +250,13 @@ const zhCN: Strings = {
   "preview.accept": "接受后",
   "preview.reject": "拒绝后",
   "preview.cycle": "预览模式：{mode}（点击切换）",
+  "settings.trackChanges": "输入时追踪修订",
+  "settings.trackChangesDesc": "像 Word 的修订模式一样，把输入和删除写成带标记的修订。",
+  "track.on": "已开启修订追踪",
+  "track.off": "已关闭修订追踪",
+  "track.onShort": "追踪：开",
+  "track.offShort": "追踪：关",
+  "track.toggle": "切换修订追踪模式",
 };
 
 export default zhCN;
