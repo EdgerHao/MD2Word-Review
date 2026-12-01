@@ -10,7 +10,7 @@
 //
 // Adapted from obsidian-track-changes (MIT).
 
-import { FileView, MarkdownView, MenuItem, Notice, Plugin, TFile, View, WorkspaceLeaf, getLanguage, type Editor } from "obsidian";
+import { FileView, MarkdownView, MenuItem, Notice, Plugin, TFile, View, WorkspaceLeaf, editorInfoField, getLanguage, type Editor } from "obsidian";
 import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 import { EditorState, RangeSet, StateEffect, type Extension } from "@codemirror/state";
 import { isolateHistory } from "@codemirror/commands";
@@ -80,6 +80,8 @@ export default class Md2WordReviewPlugin extends Plugin {
   private trackButtonEl: HTMLElement | null = null;
   /** Preview mode chosen per note, remembered while the vault is open. */
   private noteModes = new Map<string, PreviewMode>();
+  /** Per-note tracking choice; notes not in the map follow settings.trackChanges. */
+  private noteTracks = new Map<string, boolean>();
   /** Markdown views that already have the title-bar mode button. */
   private titledViews = new WeakSet<MarkdownView>();
   private commandIds: string[] = [];
@@ -174,10 +176,11 @@ export default class Md2WordReviewPlugin extends Plugin {
         if (leaf.view instanceof MarkdownView) this.addTitleButton(leaf.view);
       }
     };
-    this.registerEvent(this.app.workspace.on("active-leaf-change", attachTitleButtons));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", () => { attachTitleButtons(); this.refreshTrackButton(); }));
     this.registerEvent(this.app.workspace.on("layout-change", attachTitleButtons));
     this.registerEvent(this.app.workspace.on("file-open", () => {
       attachTitleButtons();
+      this.refreshTrackButton();
       this.applyModeClasses();
       this.refreshModeButtons();
     }));
@@ -372,12 +375,22 @@ export default class Md2WordReviewPlugin extends Plugin {
     }
   }
 
-  /** Toggle whether ordinary edits become tracked changes. */
+  /** Tracking state of the note shown by `state`: its own choice else the default. */
+  private trackOf(state: EditorState): boolean {
+    const info = state.field(editorInfoField, false);
+    const file = info?.file;
+    if (!(file instanceof TFile) || file.extension !== "md") return this.settings.trackChanges;
+    return this.noteTracks.get(file.path) ?? this.settings.trackChanges;
+  }
+
+  /** Toggle tracking for the note in the active editor (not globally). */
   private async toggleTracking(): Promise<void> {
-    this.settings.trackChanges = !this.settings.trackChanges;
-    await this.saveSettings();
+    const file = this.activeNote();
+    if (!file) return;
+    const next = !(this.noteTracks.get(file.path) ?? this.settings.trackChanges);
+    this.noteTracks.set(file.path, next);
     this.refreshTrackButton();
-    new Notice(this.settings.trackChanges ? t("track.on") : t("track.off"));
+    new Notice(next ? t("track.on") : t("track.off"));
   }
 
   /** Resolve every change that starts on one line — the gutter click action. */
@@ -439,7 +452,8 @@ export default class Md2WordReviewPlugin extends Plugin {
 
   private refreshTrackButton(): void {
     if (!this.trackButtonEl) return;
-    const on = this.settings.trackChanges;
+    const file = this.activeNote();
+    const on = file ? (this.noteTracks.get(file.path) ?? this.settings.trackChanges) : this.settings.trackChanges;
     this.trackButtonEl.setText(on ? t("track.onShort") : t("track.offShort"));
     this.trackButtonEl.toggleClass("is-active", on);
     this.trackButtonEl.setAttr("aria-label", t("track.toggle"));
@@ -470,7 +484,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       cursorSkipExtension({ revealChanges, revealComments }),
       widgetAugmentation({ onOpenPanel, shouldOpenPanel, localAuthorName }),
       trackingExtension({
-        enabled: () => this.settings.trackChanges,
+        enabled: (state) => this.trackOf(state),
         correction: () => this.settings.correctionMode,
         localAuthorName,
         dateStyle: () => this.settings.dateStyle,

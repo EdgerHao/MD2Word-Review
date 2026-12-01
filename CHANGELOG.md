@@ -4,6 +4,18 @@ All notable changes to MD2Word-Review are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [SemVer](https://semver.org/).
 
+## 0.3.0 — 2026-12-01
+
+A small consistency fix on top of 0.2.0: tracked-changes mode is now a
+per-note choice, matching the three-state preview.
+
+### Changed
+
+- Changed: toggling tracked-changes mode affects only the note in the active editor. Each note remembers its own on/off state while the vault is open; notes never toggled follow the "track changes while typing" default in settings. The status-bar button follows the active note.
+
+**Note**: the PRD's M3 (CriticMarkup migration, Word import/export, Lua
+filter, lint/repair, metadata editing) is *not* part of this release.
+
 ## 0.2.0 — 2026-12-01
 
 Milestone M2: the Commentator-style editing experience — three previews,

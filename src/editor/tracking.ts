@@ -16,7 +16,8 @@ import type { DateStyle } from "../core/writer.ts";
 const TRACKED = Annotation.define<boolean>();
 
 export interface TrackingOptions {
-  enabled: () => boolean;
+  /** True when tracking is on for the file this editor is showing. */
+  enabled: (state: EditorState) => boolean;
   /** Correct edits that would cut a tag (FR-15), applied when tracking is off. */
   correction: () => boolean;
   localAuthorName: () => string;
@@ -65,7 +66,7 @@ export function trackingExtension(options: TrackingOptions): Extension {
     if (!input) return tr;
     const source0 = tr.startState.doc.toString();
     // With tracking off, correction mode keeps a deletion from cutting a tag.
-    if (!options.enabled()) {
+    if (!options.enabled(tr.startState)) {
       if (!options.correction() || !isDelete) return tr;
       const op0 = editOf(tr);
       if (!op0) return tr;
