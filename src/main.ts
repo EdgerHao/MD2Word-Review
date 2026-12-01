@@ -36,6 +36,7 @@ import { reviewDecorations } from "./editor/decorations.ts";
 import { cursorSkipExtension } from "./editor/cursor-skip.ts";
 import { widgetAugmentation } from "./editor/augment.ts";
 import { makeReadingPostProcessor } from "./reading.ts";
+import { coerceMode, cycleMode, type PreviewMode } from "./preview-mode.ts";
 import { ConfirmActionModal, REVIEW_VIEW_TYPE, ReviewPanelView, type PanelHost } from "./panel/review-view.ts";
 import { OVERVIEW_VIEW_TYPE, PendingOverviewView, type OverviewHost } from "./panel/overview-view.ts";
 import { FinalizeModal } from "./panel/finalize.ts";
@@ -70,6 +71,11 @@ export default class Md2WordReviewPlugin extends Plugin {
   private editorExtensions: Extension[] = [];
   private index!: VaultIndex;
   private statusBarEl: HTMLElement | null = null;
+  private modeButtonEl: HTMLElement | null = null;
+  /** Preview mode chosen per note, remembered while the vault is open. */
+  private noteModes = new Map<string, PreviewMode>();
+  /** Markdown views that already have the title-bar mode button. */
+  private titledViews = new WeakSet<MarkdownView>();
   private commandIds: string[] = [];
 
   async onload(): Promise<void> {
@@ -117,9 +123,9 @@ export default class Md2WordReviewPlugin extends Plugin {
     this.editorExtensions.push(...this.makeEditorExtensions());
     this.registerEditorExtension(this.editorExtensions);
 
-    const readingOptions = () => ({
+    const readingOptions = (sourcePath?: string) => ({
       showComments: this.settings.readingShowComments,
-      mode: this.settings.readingMode,
+      mode: sourcePath ? (this.noteModes.get(sourcePath) ?? this.settings.readingMode) : this.settings.readingMode,
       localAuthorName: this.settings.localAuthorName,
     });
     this.registerMarkdownPostProcessor(makeReadingPostProcessor(readingOptions));
@@ -143,11 +149,34 @@ export default class Md2WordReviewPlugin extends Plugin {
     this.statusBarEl.addEventListener("click", () => void this.openOverview());
     this.updateStatusBar();
 
+    // Preview-mode button in the status bar, next to the pending count.
+    this.modeButtonEl = this.addStatusBarItem();
+    this.modeButtonEl.addClass("mwr-mode-status", "mod-clickable");
+    this.modeButtonEl.addEventListener("click", () => this.cyclePreviewMode());
+    this.refreshModeButtons();
+
+    // Title-bar buttons live on each markdown view; attach when a view appears.
+    const attachTitleButtons = (): void => {
+      for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+        if (leaf.view instanceof MarkdownView) this.addTitleButton(leaf.view);
+      }
+    };
+    this.registerEvent(this.app.workspace.on("active-leaf-change", attachTitleButtons));
+    this.registerEvent(this.app.workspace.on("layout-change", attachTitleButtons));
+    this.registerEvent(this.app.workspace.on("file-open", () => {
+      attachTitleButtons();
+      this.applyModeClasses();
+      this.refreshModeButtons();
+    }));
+
     this.addSettingTab(new ReviewSettingsTab(this.app, this));
 
     // The vault scan waits for the layout so it never competes with start-up.
     this.app.workspace.onLayoutReady(() => {
       void this.index.scanAll();
+      attachTitleButtons();
+      this.applyModeClasses();
+      this.refreshModeButtons();
     });
 
   }
@@ -184,7 +213,9 @@ export default class Md2WordReviewPlugin extends Plugin {
       // Coerce every persisted enum so a hand-edited value cannot leak downstream.
       dateStyle: stored.dateStyle === "datetime" ? "datetime" : "date",
       language: stored.language === "zh-CN" || stored.language === "en" ? stored.language : "auto",
-      readingMode: stored.readingMode === "all" || stored.readingMode === "reject" ? stored.readingMode : "accept",
+      readingMode: coerceMode(stored.readingMode),
+      previewMode: coerceMode(stored.previewMode, "accept"),
+      showViewButtons: stored.showViewButtons !== false,
       panelLocation: stored.panelLocation === "split" ? "split" : "sidebar",
       readingShowComments: stored.readingShowComments !== false,
       confirmBeforeDelete: stored.confirmBeforeDelete !== false,
@@ -267,6 +298,75 @@ export default class Md2WordReviewPlugin extends Plugin {
     el.setAttr("data-tooltip-position", "top");
   }
 
+  // ---------------------------------------------------------------- preview mode
+
+  /** The mode a note is currently shown in: its own choice, else the configured default. */
+  private modeOf(file: TFile | null): PreviewMode {
+    if (!file) return this.settings.previewMode;
+    return this.noteModes.get(file.path) ?? this.settings.previewMode;
+  }
+
+  /** The note in the view the user is working in right now. */
+  private activeNote(): TFile | null {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    return view?.file instanceof TFile && view.file.extension === "md" ? view.file : null;
+  }
+
+  /** Change the mode for one note, then repaint every surface showing it. */
+  private setMode(file: TFile, mode: PreviewMode): void {
+    this.noteModes.set(file.path, mode);
+    this.applyModeClasses();
+    this.rerenderReadingViews();
+    this.refreshModeButtons();
+  }
+
+  /** Cycle the mode of the note in the active editor. */
+  private cyclePreviewMode(): void {
+    const file = this.activeNote();
+    if (!file) return;
+    this.setMode(file, cycleMode(this.modeOf(file)));
+  }
+
+  /** Put `mwr-pv-<mode>` on every open editor that shows its note in that mode. */
+  private applyModeClasses(): void {
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      if (!(leaf.view instanceof MarkdownView) || !(leaf.view.file instanceof TFile)) continue;
+      const el = leaf.view.containerEl;
+      for (const m of ["all", "accept", "reject"] as const) el.removeClass(`mwr-pv-${m}`);
+      el.addClass(`mwr-pv-${this.modeOf(leaf.view.file)}`);
+    }
+  }
+
+  /** Keep the status-bar and title-bar buttons in step with the active note. */
+  private refreshModeButtons(): void {
+    const mode = this.modeOf(this.activeNote());
+    const label = t(`preview.${mode}`);
+    if (this.modeButtonEl) {
+      this.modeButtonEl.setText(label);
+      this.modeButtonEl.setAttr("aria-label", t("preview.cycle", { mode: label }));
+    }
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      if (!(leaf.view instanceof MarkdownView)) continue;
+      const btn = leaf.view.containerEl.querySelector<HTMLElement>(".mwr-title-mode");
+      if (btn) {
+        btn.setText(label);
+        btn.setAttr("aria-label", t("preview.cycle", { mode: label }));
+      }
+    }
+  }
+
+  /** Add a mode button to a markdown view's title bar, once per view. */
+  private addTitleButton(view: MarkdownView): void {
+    if (!this.settings.showViewButtons || this.titledViews.has(view)) return;
+    this.titledViews.add(view);
+    const label = this.modeOf(view.file instanceof TFile ? view.file : null);
+    // Obsidian's types declare addAction as void, but at runtime it returns the
+    // button element; assert that so we can mark and label it.
+    const btn = (view.addAction("eye", t("preview.cycle", { mode: t(`preview.${label}`) }), () => this.cyclePreviewMode()) as unknown) as HTMLElement | undefined;
+    btn?.addClass("mwr-title-mode");
+    btn?.setText(t(`preview.${label}`));
+  }
+
   // ---------------------------------------------------------------- editor extensions
 
   private makeEditorExtensions(): Extension[] {
@@ -297,7 +397,20 @@ export default class Md2WordReviewPlugin extends Plugin {
       { id: "open-review-panel", nameKey: "cmd.openReviewPanel", icon: "message-square", run: () => void this.openReviewPanel() },
       { id: "open-pending-overview", nameKey: "cmd.openOverview", icon: "list-checks", run: () => void this.openOverview() },
       { id: "rescan-pending-changes", nameKey: "cmd.rescan", run: () => void this.index.scanAll() },
+      { id: "cycle-preview-mode", nameKey: "cmd.cyclePreview", icon: "eye", run: () => this.cyclePreviewMode() },
     ];
+    for (const mode of ["all", "accept", "reject"] as const) {
+      this.addCommand({
+        id: track(`preview-mode-${mode}`),
+        name: t("cmd.setPreview", { mode: t(`preview.${mode}`) }),
+        checkCallback: (checking) => {
+          const file = this.activeNote();
+          if (!file) return false;
+          if (!checking) this.setMode(file, mode);
+          return true;
+        },
+      });
+    }
     for (const c of simple) {
       this.addCommand({ id: track(c.id), name: t(c.nameKey), icon: c.icon, callback: c.run });
     }

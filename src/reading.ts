@@ -31,7 +31,10 @@ import { displayDate } from "./core/writer.ts";
 import { interiorThread, marksInRange, matchMarks, sectionCharRange } from "./reading-plan.ts";
 import { t } from "./i18n/t.ts";
 
-export type ReadingMode = "accept" | "all" | "reject";
+import type { PreviewMode } from "./preview-mode.ts";
+
+/** Kept as an alias: reading view uses the same three previews as the editor. */
+export type ReadingMode = PreviewMode;
 
 export interface ReadingOptions {
   showComments: boolean;
@@ -117,12 +120,17 @@ function decorate(el: HTMLElement, node: ReviewNode, localAuthorName: string): v
  * they become; *all* keeps both and strikes the deletions through.
  */
 function applyPreview(el: HTMLElement, mode: ReadingMode): void {
+  // Re-rendering can run the post-processor over an element that already has a
+  // mode from a previous pass; clear it so class and hidden text stay in step.
+  for (const m of ["all", "accept", "reject"] as const) el.classList.remove(`mwr-view-${m}`);
   for (const del of Array.from(el.querySelectorAll<HTMLElement>("span.deletion"))) {
+    del.classList.remove("mwr-rm-hidden", "mwr-rm-deletion");
     if (mode === "accept") del.classList.add("mwr-rm-hidden");
     else if (mode === "all") del.classList.add("mwr-rm-deletion");
   }
-  if (mode === "reject") {
-    for (const ins of Array.from(el.querySelectorAll<HTMLElement>("span.insertion"))) ins.classList.add("mwr-rm-hidden");
+  for (const ins of Array.from(el.querySelectorAll<HTMLElement>("span.insertion"))) {
+    ins.classList.remove("mwr-rm-hidden");
+    if (mode === "reject") ins.classList.add("mwr-rm-hidden");
   }
   el.classList.add(`mwr-view-${mode}`);
 }
@@ -406,9 +414,9 @@ function renderWithoutSource(section: HTMLElement, elements: HTMLElement[], opts
   for (const element of comments) element.remove();
 }
 
-export function makeReadingPostProcessor(getOpts: () => ReadingOptions): MarkdownPostProcessor {
+export function makeReadingPostProcessor(getOpts: (sourcePath?: string) => ReadingOptions): MarkdownPostProcessor {
   return (el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-    const opts = getOpts();
+    const opts = getOpts(ctx.sourcePath);
     const local = opts.localAuthorName ?? "";
     try {
       const elements = Array.from(el.querySelectorAll<HTMLElement>(SELECTOR));

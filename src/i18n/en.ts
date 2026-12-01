@@ -5,6 +5,8 @@ const en = {
   "cmd.openReviewPanel": "Open review panel",
   "cmd.openOverview": "Open pending changes overview",
   "cmd.rescan": "Rescan vault for pending changes",
+  "cmd.cyclePreview": "Cycle preview mode (show all / accept / reject)",
+  "cmd.setPreview": "Preview: {mode}",
   "cmd.finalize": "Finalize for publish",
   "cmd.acceptAll": "Accept all changes",
   "cmd.rejectAll": "Reject all changes",
@@ -237,6 +239,15 @@ const en = {
   "settings.readingMode.accept": "As if every change were accepted",
   "settings.readingMode.all": "Everything, deletions struck through",
   "settings.readingMode.reject": "As if every change were rejected",
+  "settings.previewMode": "New notes open showing",
+  "settings.previewModeDesc": "Default preview for a note with no mode chosen yet; each note then remembers its own.",
+  "settings.showViewButtons": "Show mode buttons",
+  "settings.showViewButtonsDesc": "Preview-mode button in the title bar and status bar.",
+  // ---- preview modes ----
+  "preview.all": "Show all",
+  "preview.accept": "Accepted",
+  "preview.reject": "Rejected",
+  "preview.cycle": "Preview mode: {mode} (click to cycle)",
 };
 
 export type Strings = typeof en;

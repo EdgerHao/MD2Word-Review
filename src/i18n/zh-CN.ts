@@ -6,6 +6,8 @@ const zhCN: Strings = {
   "cmd.openReviewPanel": "打开审阅面板",
   "cmd.openOverview": "打开待审总览",
   "cmd.rescan": "重新扫描全库待审项",
+  "cmd.cyclePreview": "切换预览模式（全部 / 接受后 / 拒绝后）",
+  "cmd.setPreview": "预览模式：{mode}",
   "cmd.finalize": "定稿（清理全部审阅标记）",
   "cmd.acceptAll": "接受全部修订",
   "cmd.rejectAll": "拒绝全部修订",
@@ -238,6 +240,15 @@ const zhCN: Strings = {
   "settings.readingMode.accept": "按全部接受后的样子",
   "settings.readingMode.all": "全部显示，删除的加删除线",
   "settings.readingMode.reject": "按全部拒绝后的样子",
+  "settings.previewMode": "新笔记默认显示",
+  "settings.previewModeDesc": "尚未选择模式的笔记所用的默认预览；之后每篇笔记会记住自己的选择。",
+  "settings.showViewButtons": "显示模式按钮",
+  "settings.showViewButtonsDesc": "在标题栏与状态栏显示预览模式按钮。",
+  // ---- 预览模式 ----
+  "preview.all": "全部显示",
+  "preview.accept": "接受后",
+  "preview.reject": "拒绝后",
+  "preview.cycle": "预览模式：{mode}（点击切换）",
 };
 
 export default zhCN;

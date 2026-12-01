@@ -102,6 +102,42 @@ body {
   background: var(--mwr-sub-changed-bg);
   border-radius: 2px;
 }
+
+/* ---------- Preview modes in the editor ----------
+ * Per-note mode is put on the view container as `mwr-pv-*`; it changes only
+ * what the editor shows, never the source. "Accepted" hides what would be
+ * removed; "Rejected" hides what would be added and shows the old text plain. */
+.mwr-pv-accept .mwr-deletion,
+.mwr-pv-accept .mwr-sub-old,
+.mwr-pv-accept .mwr-raw-old,
+.mwr-pv-accept .cm-html-embed > .deletion,
+.mwr-pv-reject .mwr-addition,
+.mwr-pv-reject .mwr-sub-new,
+.mwr-pv-reject .mwr-raw-new,
+.mwr-pv-reject .cm-html-embed > .insertion {
+  display: none;
+}
+/* A replacement's arrow points at one of the hidden halves in accept/reject. */
+.mwr-pv-accept .mwr-arrow,
+.mwr-pv-reject .mwr-arrow {
+  display: none;
+}
+/* Rejected: what was marked for deletion is now ordinary prose. */
+.mwr-pv-reject .mwr-deletion,
+.mwr-pv-reject .mwr-sub-old,
+.mwr-pv-reject .cm-html-embed > .deletion {
+  background: none;
+  text-decoration: none;
+}
+/* The mode buttons in the status bar and title bar. */
+.mwr-mode-status {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mwr-mode-status:hover,
+.mwr-title-mode:hover {
+  color: var(--text-normal);
+}
 .mwr-arrow {
   color: var(--text-muted);
   font-size: 0.9em;

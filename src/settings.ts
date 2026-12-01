@@ -19,7 +19,7 @@ import {
   type MarkColors,
 } from "./core/colors.ts";
 import type { DateStyle } from "./core/writer.ts";
-import type { ReadingMode } from "./reading.ts";
+import type { PreviewMode } from "./preview-mode.ts";
 import { languageFromTag, setLanguage, t, type Language, type StringKey } from "./i18n/t.ts";
 
 export type PanelLocation = "sidebar" | "split";
@@ -30,7 +30,11 @@ export interface PluginSettings {
   dateStyle: DateStyle;
   language: "auto" | Language;
   readingShowComments: boolean;
-  readingMode: ReadingMode;
+  readingMode: PreviewMode;
+  /** The preview a freshly opened note starts in; each note remembers its own after a switch. */
+  previewMode: PreviewMode;
+  /** Show the preview-mode and track-changes buttons in the title and status bars. */
+  showViewButtons: boolean;
   /** Show a change's tags while the cursor is on it. Off keeps the note looking the way it will read. */
   revealChangeMarkupAtCursor: boolean;
   revealCommentMarkup: boolean;
@@ -54,6 +58,8 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   language: "auto",
   readingShowComments: true,
   readingMode: "accept",
+  previewMode: "accept",
+  showViewButtons: true,
   revealChangeMarkupAtCursor: false,
   revealCommentMarkup: false,
   clickMarksToOpenPanel: false,
@@ -153,6 +159,24 @@ export class ReviewSettingsTab extends PluginSettingTab {
                 reject: t("settings.readingMode.reject"),
               }),
             },
+          },
+          {
+            name: t("settings.previewMode"),
+            desc: t("settings.previewModeDesc"),
+            control: {
+              type: "dropdown",
+              key: "previewMode",
+              options: options({
+                all: t("settings.readingMode.all"),
+                accept: t("settings.readingMode.accept"),
+                reject: t("settings.readingMode.reject"),
+              }),
+            },
+          },
+          {
+            name: t("settings.showViewButtons"),
+            desc: t("settings.showViewButtonsDesc"),
+            control: { type: "toggle", key: "showViewButtons" },
           },
           {
             name: t("settings.readingShowComments"),
