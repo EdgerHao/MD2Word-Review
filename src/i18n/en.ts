@@ -2,6 +2,7 @@
 // the Chinese table fails to compile if a key is missing.
 const en = {
   // ---- commands ----
+  "cmd.openMarks": "Open all-marks overview",
   "cmd.openReviewPanel": "Open review panel",
   "cmd.openOverview": "Open pending changes overview",
   "cmd.rescan": "Rescan vault for pending changes",
@@ -267,6 +268,26 @@ const en = {
   "settings.cleanCopyDesc": "Copying marked text gives the accepted reading, without tags or comment bodies.",
   "settings.showGutters": "Show gutters",
   "settings.showGuttersDesc": "Diff strip on the left and comment markers on the right of the editor.",
+  "marks.title": "All marks",
+  "marks.count": "{n} marks",
+  "marks.search": "Search marks or paths…",
+  "marks.kind.all": "All types",
+  "marks.kind.change": "Changes",
+  "marks.kind.comment": "Comments",
+  "marks.kind.highlight": "Highlights",
+  "marks.kind.ai": "AI text",
+  "marks.kind.addition": "Insertion",
+  "marks.kind.deletion": "Deletion",
+  "marks.kind.substitution": "Replacement",
+  "marks.kind.aitext": "AI text",
+  "marks.kind.mark": "Highlight",
+  "marks.author.all": "All authors",
+  "marks.author.mine": "Mine",
+  "marks.author.others": "Others",
+  "marks.acceptSelected": "Accept selected files",
+  "marks.rejectSelected": "Reject selected files",
+  "marks.empty": "No marks found.",
+  "marks.open": "Open in note",
 };
 
 export type Strings = typeof en;

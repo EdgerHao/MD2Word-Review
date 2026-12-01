@@ -479,7 +479,9 @@ export class ReviewPanelView extends ItemView {
       if (date) meta.createSpan({ cls: "mwr-message-date", text: date });
 
       const metaActions = meta.createDiv({ cls: "mwr-card-actions" });
-      this.iconButton(metaActions, "pencil", t("action.editMessage"), () => this.startEditing(c));
+      // Only my own messages may be edited in place (FR-07); another author's
+      // message can be replied to or removed with the thread, not rewritten.
+      if (who.named === null) this.iconButton(metaActions, "pencil", t("action.editMessage"), () => this.startEditing(c));
       this.iconButton(metaActions, "trash-2", t("action.deleteMessage"), () => void this.deleteMessage(parsed, thread, c));
 
       const body = msg.createDiv({ cls: "mwr-message-body" });

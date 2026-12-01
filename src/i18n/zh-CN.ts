@@ -3,6 +3,7 @@ import type { Strings } from "./en.ts";
 
 const zhCN: Strings = {
   // ---- 命令 ----
+  "cmd.openMarks": "打开全部标记总览",
   "cmd.openReviewPanel": "打开审阅面板",
   "cmd.openOverview": "打开待审总览",
   "cmd.rescan": "重新扫描全库待审项",
@@ -268,6 +269,26 @@ const zhCN: Strings = {
   "settings.cleanCopyDesc": "复制带标记的文字时得到接受后的正文，不含标签与批注正文。",
   "settings.showGutters": "显示侧边标记栏",
   "settings.showGuttersDesc": "编辑器左侧显示修订色条、右侧显示批注图标。",
+  "marks.title": "全部标记",
+  "marks.count": "共 {n} 处标记",
+  "marks.search": "搜索标记或路径…",
+  "marks.kind.all": "全部类型",
+  "marks.kind.change": "修订",
+  "marks.kind.comment": "批注",
+  "marks.kind.highlight": "高亮",
+  "marks.kind.ai": "AI 文本",
+  "marks.kind.addition": "新增",
+  "marks.kind.deletion": "删除",
+  "marks.kind.substitution": "替换",
+  "marks.kind.aitext": "AI 文本",
+  "marks.kind.mark": "高亮",
+  "marks.author.all": "全部作者",
+  "marks.author.mine": "我的",
+  "marks.author.others": "他人",
+  "marks.acceptSelected": "接受选中文件的修订",
+  "marks.rejectSelected": "拒绝选中文件的修订",
+  "marks.empty": "没有标记。",
+  "marks.open": "在笔记中打开",
 };
 
 export default zhCN;

@@ -43,6 +43,7 @@ import { parse } from "./core/parser.ts";
 import { trackingExtension, trackedBypass, cleanCopyExtension } from "./editor/tracking.ts";
 import { ConfirmActionModal, REVIEW_VIEW_TYPE, ReviewPanelView, type PanelHost } from "./panel/review-view.ts";
 import { OVERVIEW_VIEW_TYPE, PendingOverviewView, type OverviewHost } from "./panel/overview-view.ts";
+import { MARKS_VIEW_TYPE, MarksOverviewView, type MarksHost } from "./panel/marks-view.ts";
 import { FinalizeModal } from "./panel/finalize.ts";
 import { CommentModal } from "./panel/comment-modal.ts";
 import { count, describeSummary, totals } from "./panel/summary.ts";
@@ -102,6 +103,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       }),
     );
     this.registerView(OVERVIEW_VIEW_TYPE, (leaf) => this.makeOverviewView(leaf));
+    this.registerView(MARKS_VIEW_TYPE, (leaf) => this.makeMarksView(leaf));
     this.registerView(REVIEW_VIEW_TYPE, (leaf) => this.makeReviewView(leaf));
 
     this.applyColours();
@@ -501,6 +503,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       { id: "toggle-tracking", nameKey: "cmd.toggleTracking", icon: "pencil", run: () => void this.toggleTracking() },
       { id: "diff-from-clipboard", nameKey: "cmd.diffClipboard", icon: "clipboard", run: () => void this.diffFromClipboard() },
       { id: "save-clean-copy", nameKey: "cmd.saveCleanCopy", icon: "file-plus", run: () => void this.saveCleanCopy() },
+      { id: "open-marks-overview", nameKey: "cmd.openMarks", icon: "list-tree", run: () => void this.openMarks() },
     ];
     for (const mode of ["all", "accept", "reject"] as const) {
       this.addCommand({
@@ -649,6 +652,35 @@ export default class Md2WordReviewPlugin extends Plugin {
   }
 
   // ---------------------------------------------------------------- overview
+
+  private makeMarksView(leaf: WorkspaceLeaf): MarksOverviewView {
+    const host: MarksHost = {
+      index: this.index,
+      read: (path) => {
+        const file = this.app.vault.getFileByPath(path);
+        return file ? this.app.vault.cachedRead(file) : Promise.resolve("");
+      },
+      openMark: (path, offset) => this.openMarkAt(path, offset),
+      resolveFile: (path, action) => this.resolveAll(this.app.vault.getFileByPath(path)!, action),
+    };
+    return new MarksOverviewView(leaf, host);
+  }
+
+  private async openMarks(): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(MARKS_VIEW_TYPE)[0];
+    if (existing) { await this.app.workspace.revealLeaf(existing); return; }
+    const leaf = this.app.workspace.getLeftLeaf(false);
+    if (!leaf) { new Notice(t("overview.openFailed")); return; }
+    await leaf.setViewState({ type: MARKS_VIEW_TYPE, active: true });
+    await this.app.workspace.revealLeaf(leaf);
+  }
+
+  private async openMarkAt(path: string, offset: number): Promise<void> {
+    await this.openFileForReview(path);
+    const file = this.app.vault.getFileByPath(path);
+    const leaf = this.app.workspace.getLeavesOfType("markdown").find((l) => l.view instanceof MarkdownView && l.view.file === file);
+    if (file) this.revealOffsetInEditor(file, offset, 0, true, leaf ?? undefined);
+  }
 
   private makeOverviewView(leaf: WorkspaceLeaf): PendingOverviewView {
     const host: OverviewHost = {
