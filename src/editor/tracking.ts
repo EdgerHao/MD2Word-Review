@@ -7,6 +7,7 @@ import { Annotation, EditorSelection, EditorState, type Extension, type Transact
 import { editorLivePreviewField } from "obsidian";
 
 import { trackEdit, type EditOp } from "../core/tracking.ts";
+import { correctEdit } from "../core/correction.ts";
 import { stamp } from "../core/writer.ts";
 import type { DateStyle } from "../core/writer.ts";
 
@@ -14,6 +15,8 @@ const TRACKED = Annotation.define<boolean>();
 
 export interface TrackingOptions {
   enabled: () => boolean;
+  /** Correct edits that would cut a tag (FR-15), applied when tracking is off. */
+  correction: () => boolean;
   localAuthorName: () => string;
   dateStyle: () => DateStyle;
 }
@@ -54,9 +57,20 @@ function diffRange(before: string, after: string): { from: number; to: number; i
  */
 export function trackingExtension(options: TrackingOptions): Extension {
   return EditorState.transactionFilter.of((tr: Transaction) => {
-    if (tr.annotation(TRACKED) || !tr.docChanged || !options.enabled()) return tr;
-    const input = tr.isUserEvent("input") || tr.isUserEvent("paste") || tr.isUserEvent("delete") || tr.isUserEvent("input.composition");
+    if (tr.annotation(TRACKED) || !tr.docChanged) return tr;
+    const isDelete = tr.isUserEvent("delete");
+    const input = tr.isUserEvent("input") || tr.isUserEvent("paste") || isDelete || tr.isUserEvent("input.composition");
     if (!input) return tr;
+    const source0 = tr.startState.doc.toString();
+    // With tracking off, correction mode keeps a deletion from cutting a tag.
+    if (!options.enabled()) {
+      if (!options.correction() || !isDelete) return tr;
+      const op0 = editOf(tr);
+      if (!op0) return tr;
+      const fixed = correctEdit(source0, op0);
+      if (!fixed.adjusted) return tr;
+      return { changes: { from: fixed.op.from, to: fixed.op.to, insert: fixed.op.insert }, annotations: TRACKED.of(true) };
+    }
     // Tracking is an editor-only feature.
     if (tr.startState.field(editorLivePreviewField, false) !== true) return tr;
 

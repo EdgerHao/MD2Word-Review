@@ -225,6 +225,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       previewMode: coerceMode(stored.previewMode, "accept"),
       showViewButtons: stored.showViewButtons !== false,
       trackChanges: stored.trackChanges === true,
+      correctionMode: stored.correctionMode !== false,
       panelLocation: stored.panelLocation === "split" ? "split" : "sidebar",
       readingShowComments: stored.readingShowComments !== false,
       confirmBeforeDelete: stored.confirmBeforeDelete !== false,
@@ -406,6 +407,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       widgetAugmentation({ onOpenPanel, shouldOpenPanel, localAuthorName }),
       trackingExtension({
         enabled: () => this.settings.trackChanges,
+        correction: () => this.settings.correctionMode,
         localAuthorName,
         dateStyle: () => this.settings.dateStyle,
       }),

@@ -37,6 +37,8 @@ export interface PluginSettings {
   showViewButtons: boolean;
   /** When on, ordinary edits become tracked changes. */
   trackChanges: boolean;
+  /** Repair edits that would cut through a tag when tracking is off. */
+  correctionMode: boolean;
   /** Show a change's tags while the cursor is on it. Off keeps the note looking the way it will read. */
   revealChangeMarkupAtCursor: boolean;
   revealCommentMarkup: boolean;
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   previewMode: "accept",
   showViewButtons: true,
   trackChanges: false,
+  correctionMode: true,
   revealChangeMarkupAtCursor: false,
   revealCommentMarkup: false,
   clickMarksToOpenPanel: false,
@@ -185,6 +188,11 @@ export class ReviewSettingsTab extends PluginSettingTab {
             name: t("settings.trackChanges"),
             desc: t("settings.trackChangesDesc"),
             control: { type: "toggle", key: "trackChanges" },
+          },
+          {
+            name: t("settings.correctionMode"),
+            desc: t("settings.correctionModeDesc"),
+            control: { type: "toggle", key: "correctionMode" },
           },
           {
             name: t("settings.readingShowComments"),

@@ -257,6 +257,8 @@ const zhCN: Strings = {
   "track.onShort": "追踪：开",
   "track.offShort": "追踪：关",
   "track.toggle": "切换修订追踪模式",
+  "settings.correctionMode": "纠正越过标签的编辑",
+  "settings.correctionModeDesc": "删除跨过标记标签时自动修正，避免留下破损的标记。",
 };
 
 export default zhCN;

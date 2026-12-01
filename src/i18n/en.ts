@@ -256,6 +256,8 @@ const en = {
   "track.onShort": "Tracking: on",
   "track.offShort": "Tracking: off",
   "track.toggle": "Toggle tracked-changes mode",
+  "settings.correctionMode": "Correct edits around tags",
+  "settings.correctionModeDesc": "Keep markup valid when a deletion would cut through a mark's tag.",
 };
 
 export type Strings = typeof en;
