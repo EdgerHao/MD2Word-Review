@@ -17,9 +17,9 @@ import { isolateHistory } from "@codemirror/commands";
 
 import { buildAuthoring, type AuthoringKind } from "./core/authoring.ts";
 import { editsAtCursor, type CursorAction } from "./core/cursor.ts";
-import { changeJumpTargets, commentJumpTargets, jumpTarget, parse } from "./core/parser.ts";
+import { changeJumpTargets, commentJumpTargets, jumpTarget } from "./core/parser.ts";
 import { applyEdits, rebaseEdits, type SourceEdit } from "./core/edits.ts";
-import { resolveAllEdits } from "./core/actions.ts";
+import { resolveAllEdits, renderClean, resolveRange, cascade } from "./core/actions.ts";
 import type { Resolution } from "./core/model.ts";
 import {
   DEFAULT_MARK_INTENSITY,
@@ -38,7 +38,8 @@ import { widgetAugmentation } from "./editor/augment.ts";
 import { makeReadingPostProcessor } from "./reading.ts";
 import { coerceMode, cycleMode, type PreviewMode } from "./preview-mode.ts";
 import { diffToMarks } from "./core/clipboard.ts";
-import { renderClean } from "./core/actions.ts";
+import { gutterExtensions } from "./editor/gutters.ts";
+import { parse } from "./core/parser.ts";
 import { trackingExtension, trackedBypass, cleanCopyExtension } from "./editor/tracking.ts";
 import { ConfirmActionModal, REVIEW_VIEW_TYPE, ReviewPanelView, type PanelHost } from "./panel/review-view.ts";
 import { OVERVIEW_VIEW_TYPE, PendingOverviewView, type OverviewHost } from "./panel/overview-view.ts";
@@ -229,6 +230,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       trackChanges: stored.trackChanges === true,
       correctionMode: stored.correctionMode !== false,
       cleanCopyOnCopy: stored.cleanCopyOnCopy !== false,
+      showGutters: stored.showGutters !== false,
       panelLocation: stored.panelLocation === "split" ? "split" : "sidebar",
       readingShowComments: stored.readingShowComments !== false,
       confirmBeforeDelete: stored.confirmBeforeDelete !== false,
@@ -376,6 +378,25 @@ export default class Md2WordReviewPlugin extends Plugin {
     new Notice(this.settings.trackChanges ? t("track.on") : t("track.off"));
   }
 
+  /** Resolve every change that starts on one line — the gutter click action. */
+  private resolveLine(view: import("@codemirror/view").EditorView, lineFrom: number, lineTo: number, action: "accept" | "reject"): void {
+    const viewFile = (view as unknown as { file?: TFile }).file ?? this.app.workspace.getActiveFile();
+    if (!(viewFile instanceof TFile) || viewFile.extension !== "md") return;
+    const source = view.state.doc.toString();
+    const parsed = parse(source);
+    const plan = cascade(action);
+    const edits: SourceEdit[] = [];
+    for (const idx of parsed.changes) {
+      const node = parsed.all[idx];
+      if (node.innerFrom < lineFrom || node.innerFrom >= lineTo) continue;
+      const edit = resolveRange(parsed, node.from, node.to, plan);
+      if (edit) edits.push(edit);
+    }
+    if (edits.length === 0) return;
+    const leaf = this.app.workspace.getLeavesOfType("markdown").find((l) => (l.view as MarkdownView).file === viewFile) ?? this.getActiveLeaf() ?? undefined;
+    void this.applyEditsToFile(viewFile, edits, { requireAll: true }, leaf);
+  }
+
   /** Replace the selection with a character-level diff against the clipboard. */
   private async diffFromClipboard(): Promise<void> {
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
@@ -453,6 +474,11 @@ export default class Md2WordReviewPlugin extends Plugin {
         dateStyle: () => this.settings.dateStyle,
       }),
       cleanCopyExtension(() => this.settings.cleanCopyOnCopy),
+      gutterExtensions({
+        show: () => this.settings.showGutters,
+        onLineAction: (view, lineFrom, lineTo, action) => this.resolveLine(view, lineFrom, lineTo, action),
+        onCommentClick: (view, offset) => this.handleInlineClick(offset),
+      }),
     ];
   }
 

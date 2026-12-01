@@ -742,3 +742,28 @@ body {
   gap: 8px;
   margin-top: 12px;
 }
+
+/* ---------- Gutters ---------- */
+.mwr-gutter-diff-wrap {
+  width: 1.2em;
+}
+.mwr-gutter-diff {
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+  font-size: 0.7em;
+  cursor: pointer;
+  color: transparent;
+}
+.mwr-gutter-diff.add { color: var(--mwr-add-rgb); }
+.mwr-gutter-diff.del { color: var(--mwr-del-rgb); }
+.mwr-gutter-diff.sub { color: #d29922; }
+.mwr-gutter-comment-wrap {
+  width: auto;
+  min-width: 1.4em;
+}
+.mwr-gutter-comment {
+  cursor: pointer;
+  font-size: 0.8em;
+  opacity: 0.8;
+}

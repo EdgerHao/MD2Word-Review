@@ -265,6 +265,8 @@ const en = {
   "clipboard.cleanSaved": "Saved clean copy: {name}",
   "settings.cleanCopy": "Copy text without marks",
   "settings.cleanCopyDesc": "Copying marked text gives the accepted reading, without tags or comment bodies.",
+  "settings.showGutters": "Show gutters",
+  "settings.showGuttersDesc": "Diff strip on the left and comment markers on the right of the editor.",
 };
 
 export type Strings = typeof en;

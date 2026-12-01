@@ -266,6 +266,8 @@ const zhCN: Strings = {
   "clipboard.cleanSaved": "已保存无标记副本：{name}",
   "settings.cleanCopy": "复制时去除标记",
   "settings.cleanCopyDesc": "复制带标记的文字时得到接受后的正文，不含标签与批注正文。",
+  "settings.showGutters": "显示侧边标记栏",
+  "settings.showGuttersDesc": "编辑器左侧显示修订色条、右侧显示批注图标。",
 };
 
 export default zhCN;

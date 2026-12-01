@@ -41,6 +41,8 @@ export interface PluginSettings {
   correctionMode: boolean;
   /** Copy marked text as its accepted reading instead of with tags. */
   cleanCopyOnCopy: boolean;
+  /** Show the diff and comment gutters in the editor. */
+  showGutters: boolean;
   /** Show a change's tags while the cursor is on it. Off keeps the note looking the way it will read. */
   revealChangeMarkupAtCursor: boolean;
   revealCommentMarkup: boolean;
@@ -69,6 +71,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   trackChanges: false,
   correctionMode: true,
   cleanCopyOnCopy: true,
+  showGutters: true,
   revealChangeMarkupAtCursor: false,
   revealCommentMarkup: false,
   clickMarksToOpenPanel: false,
@@ -201,6 +204,11 @@ export class ReviewSettingsTab extends PluginSettingTab {
             name: t("settings.cleanCopy"),
             desc: t("settings.cleanCopyDesc"),
             control: { type: "toggle", key: "cleanCopyOnCopy" },
+          },
+          {
+            name: t("settings.showGutters"),
+            desc: t("settings.showGuttersDesc"),
+            control: { type: "toggle", key: "showGutters" },
           },
           {
             name: t("settings.readingShowComments"),
