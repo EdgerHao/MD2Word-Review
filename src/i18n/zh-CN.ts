@@ -9,6 +9,8 @@ const zhCN: Strings = {
   "cmd.cyclePreview": "切换预览模式（全部 / 接受后 / 拒绝后）",
   "cmd.setPreview": "预览模式：{mode}",
   "cmd.toggleTracking": "切换修订追踪模式",
+  "cmd.diffClipboard": "用剪贴板差异替换选区",
+  "cmd.saveCleanCopy": "保存无标记副本（全部接受）",
   "cmd.finalize": "定稿（清理全部审阅标记）",
   "cmd.acceptAll": "接受全部修订",
   "cmd.rejectAll": "拒绝全部修订",
@@ -259,6 +261,11 @@ const zhCN: Strings = {
   "track.toggle": "切换修订追踪模式",
   "settings.correctionMode": "纠正越过标签的编辑",
   "settings.correctionModeDesc": "删除跨过标记标签时自动修正，避免留下破损的标记。",
+  "clipboard.noAccess": "无法读取剪贴板。",
+  "clipboard.noSelection": "请先选中一段文字。",
+  "clipboard.cleanSaved": "已保存无标记副本：{name}",
+  "settings.cleanCopy": "复制时去除标记",
+  "settings.cleanCopyDesc": "复制带标记的文字时得到接受后的正文，不含标签与批注正文。",
 };
 
 export default zhCN;

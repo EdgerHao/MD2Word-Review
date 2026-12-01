@@ -37,7 +37,9 @@ import { cursorSkipExtension } from "./editor/cursor-skip.ts";
 import { widgetAugmentation } from "./editor/augment.ts";
 import { makeReadingPostProcessor } from "./reading.ts";
 import { coerceMode, cycleMode, type PreviewMode } from "./preview-mode.ts";
-import { trackingExtension, trackedBypass } from "./editor/tracking.ts";
+import { diffToMarks } from "./core/clipboard.ts";
+import { renderClean } from "./core/actions.ts";
+import { trackingExtension, trackedBypass, cleanCopyExtension } from "./editor/tracking.ts";
 import { ConfirmActionModal, REVIEW_VIEW_TYPE, ReviewPanelView, type PanelHost } from "./panel/review-view.ts";
 import { OVERVIEW_VIEW_TYPE, PendingOverviewView, type OverviewHost } from "./panel/overview-view.ts";
 import { FinalizeModal } from "./panel/finalize.ts";
@@ -226,6 +228,7 @@ export default class Md2WordReviewPlugin extends Plugin {
       showViewButtons: stored.showViewButtons !== false,
       trackChanges: stored.trackChanges === true,
       correctionMode: stored.correctionMode !== false,
+      cleanCopyOnCopy: stored.cleanCopyOnCopy !== false,
       panelLocation: stored.panelLocation === "split" ? "split" : "sidebar",
       readingShowComments: stored.readingShowComments !== false,
       confirmBeforeDelete: stored.confirmBeforeDelete !== false,
@@ -373,6 +376,44 @@ export default class Md2WordReviewPlugin extends Plugin {
     new Notice(this.settings.trackChanges ? t("track.on") : t("track.off"));
   }
 
+  /** Replace the selection with a character-level diff against the clipboard. */
+  private async diffFromClipboard(): Promise<void> {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!(view?.file instanceof TFile) || view.file.extension !== "md") return;
+    let clip: string;
+    try {
+      clip = await navigator.clipboard.readText();
+    } catch {
+      new Notice(t("clipboard.noAccess"));
+      return;
+    }
+    const ed = view.editor;
+    const from = ed.posToOffset(ed.getCursor("from"));
+    const to = ed.posToOffset(ed.getCursor("to"));
+    if (from === to) {
+      new Notice(t("clipboard.noSelection"));
+      return;
+    }
+    const old = ed.getValue().slice(from, to);
+    const marks = diffToMarks(old, clip, stamp(this.settings.localAuthorName, this.settings.dateStyle));
+    await this.applyEditsToFile(view.file, [{ from, to, insert: marks, expected: old }], { requireAll: true }, view.leaf);
+  }
+
+  /** Write a copy of the note with every mark resolved as accepted. */
+  private async saveCleanCopy(): Promise<void> {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!(view?.file instanceof TFile) || view.file.extension !== "md") return;
+    const source = view.editor.getValue();
+    const clean = renderClean(parse(source), "accept");
+    const dir = view.file.parent;
+    const base = view.file.basename.replace(/\s+-\s+clean$/, "");
+    let name = `${base} - clean.md`;
+    let n = 2;
+    while (this.app.vault.getAbstractFileByPath(`${dir?.path ?? ""}/${name}`)) name = `${base} - clean ${n++}.md`;
+    const file = await this.app.vault.create(`${dir?.path ? dir.path + "/" : ""}${name}`, clean);
+    new Notice(t("clipboard.cleanSaved", { name: file.name }));
+  }
+
   private refreshTrackButton(): void {
     if (!this.trackButtonEl) return;
     const on = this.settings.trackChanges;
@@ -411,6 +452,7 @@ export default class Md2WordReviewPlugin extends Plugin {
         localAuthorName,
         dateStyle: () => this.settings.dateStyle,
       }),
+      cleanCopyExtension(() => this.settings.cleanCopyOnCopy),
     ];
   }
 
@@ -431,6 +473,8 @@ export default class Md2WordReviewPlugin extends Plugin {
       { id: "rescan-pending-changes", nameKey: "cmd.rescan", run: () => void this.index.scanAll() },
       { id: "cycle-preview-mode", nameKey: "cmd.cyclePreview", icon: "eye", run: () => this.cyclePreviewMode() },
       { id: "toggle-tracking", nameKey: "cmd.toggleTracking", icon: "pencil", run: () => void this.toggleTracking() },
+      { id: "diff-from-clipboard", nameKey: "cmd.diffClipboard", icon: "clipboard", run: () => void this.diffFromClipboard() },
+      { id: "save-clean-copy", nameKey: "cmd.saveCleanCopy", icon: "file-plus", run: () => void this.saveCleanCopy() },
     ];
     for (const mode of ["all", "accept", "reject"] as const) {
       this.addCommand({

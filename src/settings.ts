@@ -39,6 +39,8 @@ export interface PluginSettings {
   trackChanges: boolean;
   /** Repair edits that would cut through a tag when tracking is off. */
   correctionMode: boolean;
+  /** Copy marked text as its accepted reading instead of with tags. */
+  cleanCopyOnCopy: boolean;
   /** Show a change's tags while the cursor is on it. Off keeps the note looking the way it will read. */
   revealChangeMarkupAtCursor: boolean;
   revealCommentMarkup: boolean;
@@ -66,6 +68,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   showViewButtons: true,
   trackChanges: false,
   correctionMode: true,
+  cleanCopyOnCopy: true,
   revealChangeMarkupAtCursor: false,
   revealCommentMarkup: false,
   clickMarksToOpenPanel: false,
@@ -193,6 +196,11 @@ export class ReviewSettingsTab extends PluginSettingTab {
             name: t("settings.correctionMode"),
             desc: t("settings.correctionModeDesc"),
             control: { type: "toggle", key: "correctionMode" },
+          },
+          {
+            name: t("settings.cleanCopy"),
+            desc: t("settings.cleanCopyDesc"),
+            control: { type: "toggle", key: "cleanCopyOnCopy" },
           },
           {
             name: t("settings.readingShowComments"),

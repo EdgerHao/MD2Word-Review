@@ -4,9 +4,11 @@
 // minimal change so undo history stays transaction-by-transaction.
 
 import { Annotation, EditorSelection, EditorState, type Extension, type Transaction } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { editorLivePreviewField } from "obsidian";
 
 import { trackEdit, type EditOp } from "../core/tracking.ts";
+import { copyText } from "../core/clipboard.ts";
 import { correctEdit } from "../core/correction.ts";
 import { stamp } from "../core/writer.ts";
 import type { DateStyle } from "../core/writer.ts";
@@ -96,6 +98,22 @@ export function trackingExtension(options: TrackingOptions): Extension {
 
 /** Annotation value plugin-originated writes attach so they bypass the filter. */
 export const trackedBypass = TRACKED.of(true);
+
+/** Copy selected text as it reads after accepting all changes (FR-16). */
+export function cleanCopyExtension(enabled: () => boolean): Extension {
+  return EditorView.domEventHandlers({
+    copy(event, view) {
+      if (!enabled()) return false;
+      const sel = view.state.selection.main;
+      if (sel.empty) return false;
+      const text = view.state.doc.sliceString(sel.from, sel.to);
+      if (!/<span class="(?:insertion|deletion|comment-start|comment-end|mark|aitext)"/.test(text)) return false;
+      event.clipboardData?.setData("text/plain", copyText(text));
+      event.preventDefault();
+      return true;
+    },
+  });
+}
 
 /** Exposed for tests: the rewrite of one edit, with a fixed stamp. */
 export function trackedSource(source: string, op: EditOp, author: string, dateStyle: DateStyle): string {

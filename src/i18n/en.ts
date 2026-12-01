@@ -8,6 +8,8 @@ const en = {
   "cmd.cyclePreview": "Cycle preview mode (show all / accept / reject)",
   "cmd.setPreview": "Preview: {mode}",
   "cmd.toggleTracking": "Toggle tracked-changes mode",
+  "cmd.diffClipboard": "Replace selection with diff against clipboard",
+  "cmd.saveCleanCopy": "Save a clean copy (all changes accepted)",
   "cmd.finalize": "Finalize for publish",
   "cmd.acceptAll": "Accept all changes",
   "cmd.rejectAll": "Reject all changes",
@@ -258,6 +260,11 @@ const en = {
   "track.toggle": "Toggle tracked-changes mode",
   "settings.correctionMode": "Correct edits around tags",
   "settings.correctionModeDesc": "Keep markup valid when a deletion would cut through a mark's tag.",
+  "clipboard.noAccess": "Clipboard access was denied.",
+  "clipboard.noSelection": "Select some text first.",
+  "clipboard.cleanSaved": "Saved clean copy: {name}",
+  "settings.cleanCopy": "Copy text without marks",
+  "settings.cleanCopyDesc": "Copying marked text gives the accepted reading, without tags or comment bodies.",
 };
 
 export type Strings = typeof en;
