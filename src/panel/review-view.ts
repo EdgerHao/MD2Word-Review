@@ -276,7 +276,7 @@ export class ReviewPanelView extends ItemView {
   }
 
   private addMeta(parent: HTMLElement, node: ReviewNode): void {
-    const { label, named } = resolveAuthor(node.metaAuthor, this.host.localAuthorName());
+    const { label, named } = resolveAuthor(node.metaAuthor, this.host.localAuthorName(), t("tooltip.you"));
     const date = displayDate(node.metaDate);
     if (named === null && date === null) return;
     const row = parent.createDiv({ cls: "mwr-card-meta" });
@@ -469,7 +469,7 @@ export class ReviewPanelView extends ItemView {
     const messages = card.createDiv({ cls: "mwr-messages" });
     for (const idx of thread.comments) {
       const c = parsed.all[idx] as CommentNode;
-      const who = resolveAuthor(c.metaAuthor, this.host.localAuthorName());
+      const who = resolveAuthor(c.metaAuthor, this.host.localAuthorName(), t("tooltip.you"));
       const msg = messages.createDiv({ cls: `mwr-message ${who.named !== null ? "mwr-named" : "mwr-you"}` });
       if (who.named !== null) msg.setAttr("data-mwr-hue", String(authorHueIndex(who.named)));
 

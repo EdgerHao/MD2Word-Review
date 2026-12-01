@@ -1,10 +1,12 @@
 // A stand-in for the `obsidian` module, for the Node test run. It provides only
-// what the pure editor logic imports; everything that needs the real Obsidian
-// runtime (panels, modals, the DOM helpers) is covered by the in-app checks.
+// what the sources import from it: the CodeMirror facet the editor logic reads,
+// and two DOM helpers. Everything that needs the real Obsidian runtime (panels,
+// modals, CodeMirror decorations on screen) is verified by loading the plugin
+// in Obsidian, not by the test suite. The reading-mode post-processor does run
+// here, against a lightweight DOM; see test/reading-dom.test.mjs.
 import { Facet } from "@codemirror/state";
 
-// DOM helpers that modules import at load time. The tests never render a
-// widget, so these are never called.
+/** No-ops here: drawing an icon and its tooltip needs the real runtime. */
 export const setIcon = (): void => {};
 export const setTooltip = (): void => {};
 

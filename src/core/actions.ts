@@ -175,7 +175,9 @@ function renderThread(parsed: ParseResult, ti: number, plan: ResolvePlan, inChan
   const root = parsed.all[rootIdx] as CommentNode;
   const src = parsed.source;
   const inner = renderChildren(parsed, rootIdx, thread.anchorFrom, thread.anchorTo, plan, inChange);
-  if (!plan.stripComment(root, inChange)) {
+  // A thread wrapped exactly around a change is that change's rationale as much as one
+  // inside it: resolving everything resolves that change, and the thread goes with it.
+  if (!plan.stripComment(root, inChange || thread.hostChange !== null)) {
     return src.slice(thread.from, thread.anchorFrom) + inner + src.slice(thread.anchorTo, thread.to);
   }
   return inner;
@@ -272,6 +274,21 @@ export function resolveChangeEdits(parsed: ParseResult, node: ChangeNode, action
   return edit ? [edit] : [];
 }
 
+/**
+ * The stretch of the document over which a top-level mark is resolved. A
+ * comment thread is one unit: its root stands for the whole thread, over the
+ * thread's extent — which reaches past the root's own end element when there
+ * are replies — and a reply has no extent of its own.
+ */
+function extentOf(parsed: ParseResult, idx: number): [number, number] | null {
+  const node = parsed.all[idx];
+  if (node.kind !== "comment") return [node.from, node.to];
+  const ti = parsed.commentThread[idx];
+  if (ti < 0) return [node.from, node.to];
+  const thread = parsed.threads[ti];
+  return thread.comments[0] === idx ? [thread.from, thread.to] : null;
+}
+
 /** Resolve every change in the note (or in `[from, to)`); comments and highlights stay unless asked otherwise. */
 export function resolveAllEdits(
   parsed: ParseResult,
@@ -283,12 +300,13 @@ export function resolveAllEdits(
   const [from, to] = range ?? [0, parsed.source.length];
   const edits: SourceEdit[] = [];
   for (const idx of parsed.topLevel) {
-    const node = parsed.all[idx];
-    if (node.to <= from) continue;
-    if (node.from >= to) break;
+    const extent = extentOf(parsed, idx);
+    if (!extent) continue;
+    if (extent[1] <= from) continue;
+    if (extent[0] >= to) break;
     // A top-level mark cut by the range is handled through its own extent.
-    const lo = Math.max(from, node.from);
-    const hi = Math.min(to, node.to);
+    const lo = Math.max(from, extent[0]);
+    const hi = Math.min(to, extent[1]);
     const edit = resolveRange(parsed, lo, hi, plan);
     if (edit) edits.push(edit);
   }
@@ -494,13 +512,14 @@ export function summarizeFinalize(parsed: ParseResult, opts: FinalizeOptions): F
   return s;
 }
 
-/** Resolve everything in the note according to the options. One edit per top-level mark. */
+/** Resolve everything in the note according to the options. One edit per top-level mark; a comment thread counts as one. */
 export function finalizeEdits(parsed: ParseResult, opts: FinalizeOptions): SourceEdit[] {
   const plan = finalizePlan(opts);
   const edits: SourceEdit[] = [];
   for (const idx of parsed.topLevel) {
-    const node = parsed.all[idx];
-    const edit = resolveRange(parsed, node.from, node.to, plan);
+    const extent = extentOf(parsed, idx);
+    if (!extent) continue;
+    const edit = resolveRange(parsed, extent[0], extent[1], plan);
     if (edit) edits.push(edit);
   }
   return edits;

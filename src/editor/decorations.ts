@@ -26,6 +26,7 @@ import { diffChars } from "../core/diff.ts";
 import { authorHueIndex, resolveAuthor } from "../core/authors.ts";
 import { displayDate } from "../core/writer.ts";
 import { tagSegments } from "../core/authoring.ts";
+import { t } from "../i18n/t.ts";
 import { ArrowWidget, CommentChipWidget, EmptyMarkWidget, offsetOf } from "./widgets.ts";
 
 export interface DecorationOptions {
@@ -91,7 +92,7 @@ export function hiddenRanges(parsed: ParseResult, touches: (from: number, to: nu
 }
 
 function markAttributes(node: ReviewNode, localAuthorName: string): Record<string, string> {
-  const { label, named } = resolveAuthor(node.metaAuthor, localAuthorName);
+  const { label, named } = resolveAuthor(node.metaAuthor, localAuthorName, t("tooltip.you"));
   const date = displayDate(node.metaDate);
   const attrs: Record<string, string> = {
     "data-mwr-offset": String(node.from),
@@ -212,7 +213,7 @@ function build(state: EditorState, o: DecorationOptions): DecorationSet {
           .map((ci) => {
             const c = parsed.all[ci];
             if (c.kind !== "comment") return "";
-            const who = resolveAuthor(c.metaAuthor, localAuthor).label;
+            const who = resolveAuthor(c.metaAuthor, localAuthor, t("tooltip.you")).label;
             return `${who}: ${c.text.trim()}`;
           })
           .join("\n\n");
@@ -222,7 +223,7 @@ function build(state: EditorState, o: DecorationOptions): DecorationSet {
               widget: new CommentChipWidget(
                 threadIndex,
                 thread.comments.length,
-                resolveAuthor(root.metaAuthor, localAuthor).named,
+                resolveAuthor(root.metaAuthor, localAuthor, t("tooltip.you")).named,
                 thread.from,
                 tooltip,
                 o.onOpenPanel,

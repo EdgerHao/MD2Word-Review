@@ -4,6 +4,21 @@ All notable changes to MD2Word-Review are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [SemVer](https://semver.org/).
 
+## 0.1.1 — 2026-12-01
+
+### Fixed
+
+- Fixed: a comment spanning several paragraphs, list items or table rows no longer breaks the layout in Reading view — paragraphs stay whole, punctuation stays on its line, and list items are no longer nested inside one another.
+- Fixed: the tint over a commented table cell is now drawn on the cell itself, so it stays visible over the table's own background.
+- Fixed: Live Preview now shows revisions and comments inside tables — insertions are tinted, deletions hidden, comments shown as icons with hover text; the comment body no longer leaks into the reading text.
+- Fixed: comment threads with replies are no longer left behind by *Finalize for publish*; a comment attached to a change now disappears in *Accept all* just as it does when that change is accepted on its own.
+- Fixed: the pending count and status bar stay correct after undoing a plugin edit, even when the restored text matches the saved file and Obsidian fires no save event.
+- Fixed: the label for your own marks is now localised with the rest of the interface instead of always reading "You".
+
+### Added
+
+- Added: DOM regression tests for Reading view and Live Preview, covering cross-block comments, tables, nested threads, damaged marks, and both languages.
+
 ## 0.1.0 — 2026-11-29
 
 First test release. Milestone M1 of the [PRD](docs/PRD.md): mark, see, resolve,

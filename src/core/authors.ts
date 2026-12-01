@@ -42,9 +42,13 @@ export interface ResolvedAuthor {
   named: string | null;
 }
 
-/** The author of a mark: its own, else the local user's name, else "You". */
-export function resolveAuthor(metaAuthor: string | null, localAuthorName: string): ResolvedAuthor {
+/**
+ * The author of a mark: its own, else the local user's name, else a stand-in
+ * for "the local user". The stand-in is interface text, so the caller passes
+ * it in (`t("tooltip.you")`); this module stays free of the string tables.
+ */
+export function resolveAuthor(metaAuthor: string | null, localAuthorName: string, youLabel = "You"): ResolvedAuthor {
   const local = localAuthorName.trim();
   const named = metaAuthor ?? (local !== "" ? local : null);
-  return { label: named ?? "You", named };
+  return { label: named ?? youLabel, named };
 }

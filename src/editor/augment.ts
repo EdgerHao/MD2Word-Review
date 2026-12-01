@@ -15,6 +15,7 @@ import type { ReviewNode } from "../core/model.ts";
 import { parseCached } from "../core/parser.ts";
 import { authorHueIndex, resolveAuthor } from "../core/authors.ts";
 import { displayDate } from "../core/writer.ts";
+import { t } from "../i18n/t.ts";
 
 const REVIEW_CLASSES = new Set(["insertion", "deletion", "mark", "aitext", "comment-start", "comment-end"]);
 
@@ -69,7 +70,7 @@ export function widgetAugmentation(options: AugmentOptions): Extension {
           parsed ??= parseCached(view.state.doc.toString());
           const node = findNodeAt(parsed.all, offset, kind);
           if (!node) continue;
-          const { label, named } = resolveAuthor(node.metaAuthor, options.localAuthorName());
+          const { label, named } = resolveAuthor(node.metaAuthor, options.localAuthorName(), t("tooltip.you"));
           if (named) el.setAttr("data-mwr-hue", String(authorHueIndex(named)));
           const date = displayDate(node.metaDate);
           el.setAttr("data-mwr-offset", String(node.from));

@@ -184,4 +184,44 @@ const node = (kind, nth = 0) => parsed.all.filter((n) => n.kind === kind)[nth];
   assert.deepEqual(points, [parse(doc).all[0].innerFrom], "the marker sits between the two tags");
 }
 
+// ---------------------------------------------------------------- a comment that runs over paragraphs
+{
+  const doc = `甲${cs("1", "跨段")}乙\n\n第二段。\n\n第三段${ce("1")}丁`;
+  const parsed = parse(doc);
+  assert.deepEqual(parsed.problems, []);
+  const options = {
+    onOpenPanel: () => {},
+    shouldOpenPanel: () => false,
+    highlightChangedChars: () => false,
+    revealChanges: () => false,
+    revealComments: () => false,
+    localAuthorName: () => "",
+  };
+  const ext = reviewDecorations(options);
+  const state = EditorState.create({ doc, extensions: [editorLivePreviewField.of(true), ext[0], ext[1], ext[2]] });
+  const set = state.field(ext[0]);
+  const tints = [];
+  const chips = [];
+  RangeSet.spans([set], 0, doc.length, {
+    span(from, to, active) {
+      if (active.some((d) => d.spec.class === "mwr-comment-anchor")) tints.push([from, to]);
+    },
+    point(from, to, deco) {
+      if (deco.widget?.constructor.name.includes("Chip")) chips.push(from);
+    },
+  });
+  assert.deepEqual(chips, [parsed.threads[0].anchorFrom], "one chip, where the commented text begins");
+  // The tint reaches every line from the comment's first to its last, the blank lines in between included.
+  const lines = Array.from({ length: state.doc.lines }, (_, i) => state.doc.line(i + 1));
+  assert.equal(lines.length, 5);
+  for (const line of lines) {
+    // A blank line is covered through the line break that ends it.
+    const end = line.to > line.from ? line.to : line.from + 1;
+    assert.ok(tints.some(([a, b]) => a < end && b > line.from), `line ${line.number} is tinted`);
+  }
+  // Nothing outside: the text before the start and after the end is not.
+  assert.ok(!tints.some(([a]) => a < parsed.threads[0].anchorFrom), "the tint begins after the last start element");
+  assert.ok(!tints.some(([, b]) => b > parsed.threads[0].anchorTo), "the tint ends before the first end element");
+}
+
 console.log("editor.test.mjs ok");

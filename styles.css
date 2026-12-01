@@ -159,8 +159,24 @@ body {
 .cm-html-embed:has(> .comment-end) {
   display: none !important;
 }
+/* The tinted text of a comment. In reading view a whole block that lies
+ * inside the range (a paragraph, a list item, a table row) carries the class
+ * itself, so nothing here sets a display: lists and tables keep their own. */
+.mwr-comment-anchor:not([data-mwr-hue]),
+.mwr-rm-comment:not([data-mwr-hue]) {
+  --mwr-hue: 200;
+}
 .mwr-comment-anchor {
   background: hsla(var(--mwr-hue, 200), 70%, 55%, 0.14);
+}
+/* A table row inside a comment's range. A row is painted over by its cells,
+ * and a cell may have a background of its own (a header, a striped row), so
+ * the tint is laid over it as an image instead of replacing it. */
+.mwr-comment-cell:not([data-mwr-hue]) {
+  --mwr-hue: 200;
+}
+.mwr-comment-cell {
+  background-image: linear-gradient(hsla(var(--mwr-hue), 70%, 55%, 0.14), hsla(var(--mwr-hue), 70%, 55%, 0.14));
 }
 .markdown-source-view .mwr-comment-anchor[data-mwr-hue] {
   background: hsla(var(--mwr-hue), 70%, 55%, 0.14);
@@ -243,9 +259,6 @@ body {
 .mwr-rm-comment .svg-icon {
   width: 1em;
   height: 1em;
-}
-.mwr-comment-block {
-  display: block;
 }
 
 /* ---------- Scope labels ---------- */

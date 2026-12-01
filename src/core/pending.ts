@@ -9,7 +9,7 @@
 //   aitext       visual only, never counted
 
 import type { ParseResult } from "./model.ts";
-import { parse } from "./parser.ts";
+import { parseCached } from "./parser.ts";
 
 export interface FileSummary {
   suggestions: number;
@@ -48,10 +48,14 @@ export function mayContainMarks(source: string): boolean {
   return source.includes("<span") || source.includes("]{.");
 }
 
-/** Count the review items in a file's source. */
+/**
+ * Count the review items in a file's source. Goes through the parse cache: the
+ * index follows every edit of an open note, and the editor has just parsed that
+ * very text for its decorations.
+ */
 export function summarizeSource(source: string): FileSummary {
   if (!mayContainMarks(source)) return { ...EMPTY_SUMMARY };
-  return summarizeParsed(parse(source));
+  return summarizeParsed(parseCached(source));
 }
 
 /** Files with the most to review first; ties fall back to path order so the list is stable. */

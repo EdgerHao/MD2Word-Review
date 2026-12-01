@@ -80,6 +80,16 @@ export default class Md2WordReviewPlugin extends Plugin {
     this.index.setExcludedFolders(this.settings.excludeFolders.split(/\r?\n|,/));
     this.index.register(this);
     this.index.onChange(() => this.updateStatusBar());
+    // The status bar and the overview follow what the open editors show, not only what has
+    // been saved. A plugin edit updates the index at once; an undo after it can bring the text
+    // back to exactly what is on disk, and for that Obsidian saves nothing and fires no event.
+    this.registerEvent(
+      this.app.workspace.on("editor-change", (editor, info) => {
+        const file = info.file;
+        if (!(file instanceof TFile) || file.extension !== "md") return;
+        void this.index.refreshFile(file, editor.getValue());
+      }),
+    );
     this.registerView(OVERVIEW_VIEW_TYPE, (leaf) => this.makeOverviewView(leaf));
     this.registerView(REVIEW_VIEW_TYPE, (leaf) => this.makeReviewView(leaf));
 

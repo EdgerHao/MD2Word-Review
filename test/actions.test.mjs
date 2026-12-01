@@ -341,6 +341,43 @@ const act = (fn) => (src, ...args) => applyEdits(src, fn(parse(src), ...args));
   );
 }
 
+// ---------------------------------------------------------------- a thread with replies
+{
+  // With a reply the root's own end element lies inside the thread's extent. The thread is
+  // still one unit: dealt with once, whole, from its root.
+  const two = `甲${cs("1", "提问")}${cs("2", "回答", Z)}x${ce("1")}${ce("2")}y`;
+  assert.equal(parse(two).threads[0].comments.length, 2);
+  assert.equal(applyEdits(two, finalizeEdits(parse(two), DEFAULT_FINALIZE)), "甲xy", "finalize drops a thread that has replies");
+  assert.equal(applyEdits(two, resolveAllEdits(parse(two), "accept", null, { stripComments: true })), "甲xy");
+  assert.equal(renderClean(parse(two), "accept"), "甲xy");
+  // Without "strip", accept-all leaves a free thread alone, replied or not.
+  assert.equal(applyEdits(two, resolveAllEdits(parse(two), "accept")), two);
+
+  // A change the replied thread is wrapped exactly around: one edit resolves the change and
+  // takes the thread with it.
+  const wrapped = `a${cs("1", "提问")}${cs("2", "回答", Z)}${del("旧")}${ins("新")}${ce("1")}${ce("2")}b`;
+  assert.equal(applyEdits(wrapped, finalizeEdits(parse(wrapped), DEFAULT_FINALIZE)), "a旧b");
+  assert.equal(applyEdits(wrapped, finalizeEdits(parse(wrapped), { ...DEFAULT_FINALIZE, substitutions: "accept" })), "a新b");
+  assert.equal(applyEdits(wrapped, resolveAllEdits(parse(wrapped), "accept")), "a新b", "the hosted thread goes with its change");
+  // The same with a single comment: accepting everything agrees with accepting the change on its own.
+  const wrappedOnce = `a${cs("1", "提问")}${del("旧")}${ins("新")}${ce("1")}b`;
+  assert.equal(applyEdits(wrappedOnce, resolveAllEdits(parse(wrappedOnce), "accept")), "a新b");
+  assert.equal(applyEdits(wrappedOnce, resolveAllEdits(parse(wrappedOnce), "reject")), "a旧b");
+  const once = parse(wrappedOnce);
+  assert.equal(applyEdits(wrappedOnce, resolveChangeEdits(once, once.all[once.changes[0]], "accept")), "a新b");
+
+  // A change inside a replied thread that is wider than the change: the thread merely contains it.
+  const wider = `a${cs("1", "提问")}${cs("2", "回答", Z)}前${ins("新")}后${ce("1")}${ce("2")}b`;
+  assert.equal(applyEdits(wider, finalizeEdits(parse(wider), DEFAULT_FINALIZE)), "a前新后b");
+  assert.equal(applyEdits(wider, resolveAllEdits(parse(wider), "accept")), `a${cs("1", "提问")}${cs("2", "回答", Z)}前新后${ce("1")}${ce("2")}b`);
+
+  // A replied thread inside a change resolves with it; the text it commented on stays.
+  const inside = `a${ins(`前${cs("1", "提问")}${cs("2", "回答", Z)}字${ce("1")}${ce("2")}后`)}b`;
+  assert.equal(applyEdits(inside, resolveAllEdits(parse(inside), "accept")), "a前字后b");
+  assert.equal(applyEdits(inside, resolveAllEdits(parse(inside), "reject")), "ab");
+  assert.equal(applyEdits(inside, finalizeEdits(parse(inside), DEFAULT_FINALIZE)), "a前字后b");
+}
+
 // ---------------------------------------------------------------- a plan over a plain range
 {
   const src = `a${ins("新")}b${del("旧")}c${mark("高亮")}d`;

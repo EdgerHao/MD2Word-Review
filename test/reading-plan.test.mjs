@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 
 import { parse } from "../src/core/parser.ts";
-import { marksInRange, matchMarks, sectionCharRange, threadAround, widgetClassOf } from "../src/reading-plan.ts";
+import { interiorThread, marksInRange, matchMarks, sectionCharRange, threadAround, widgetClassOf } from "../src/reading-plan.ts";
 
 const D = "2026-11-29T10:00:00+08:00";
 const ins = (t) => `<span class="insertion" author="审阅者甲" date="${D}">${t}</span>`;
@@ -77,6 +77,37 @@ assert.deepEqual(parsed.problems, []);
     matchMarks(all.map((c) => `#${c}`), all, marksInRange(replied, 0, replied.source.length)).map((m) => m.node.kind),
     ["comment", "comment", "comment", "comment"],
   );
+}
+
+// ---------------------------------------------------------------- which thread a whole section lies in
+{
+  const around = (line, handled = []) => interiorThread(parsed, ...sectionCharRange(TEXT, line, line), new Set(handled));
+  // Only the middle section lies inside the comment's range.
+  assert.deepEqual([0, 2, 4, 6].map((line) => threadAround(parsed, ...sectionCharRange(TEXT, line, line))), [-1, -1, 0, -1]);
+  // A thread that has an element in the section is drawn from those elements instead.
+  assert.equal(around(4), 0);
+  assert.equal(around(4, [0]), -1, "the thread is handled here, so the section is not tinted whole");
+
+  // A paragraph that lies in a long comment and holds a small thread of its own: the small
+  // one does not cover the section, so the long one still tints it whole.
+  const small = ["甲" + cs("1", "外层") + "乙", "", `丙${cs("2", "内层")}丁${ce("2")}戊`, "", `己${ce("1")}庚`].join("\n");
+  const p = parse(small);
+  const middle = sectionCharRange(small, 2, 2);
+  assert.equal(interiorThread(p, ...middle, new Set([1])), 0);
+
+  // Two long comments, one inside the other: of the threads that cover the section, the inner one wins.
+  const nested = [`甲${cs("1", "外层")}乙`, "", `丙${cs("2", "内层")}`, "", "丁", "", `${ce("2")}戊`, "", `己${ce("1")}庚`].join("\n");
+  const q = parse(nested);
+  assert.equal(q.threads.length, 2);
+  const both = sectionCharRange(nested, 4, 4);
+  assert.equal(interiorThread(q, ...both, new Set()), 1, "the innermost thread wins");
+  assert.equal(interiorThread(q, ...both, new Set([1])), 0, "with the inner one handled, the outer one still covers the section");
+  assert.equal(interiorThread(q, ...both, new Set([0, 1])), -1);
+  // The section where the inner comment begins lies in the outer one as well: it is tinted
+  // with the outer hue, unless that thread too has an element here.
+  const opening = sectionCharRange(nested, 2, 2);
+  assert.equal(interiorThread(q, ...opening, new Set([1])), 0);
+  assert.equal(interiorThread(q, ...opening, new Set([0, 1])), -1);
 }
 
 console.log("reading-plan.test.mjs ok");

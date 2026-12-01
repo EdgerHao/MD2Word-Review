@@ -115,10 +115,23 @@ export function marksInRange(parsed: ParseResult, from: number, to: number): Rev
   return out;
 }
 
-/** The index of the comment thread whose commented text covers all of `[from, to)`, or -1. */
+/**
+ * The index of the comment thread whose commented text covers all of `[from, to)`, or -1.
+ * Of nested threads the innermost one wins (it has the higher index).
+ */
 export function threadAround(parsed: ParseResult, from: number, to: number): number {
+  return interiorThread(parsed, from, to);
+}
+
+/**
+ * Like `threadAround`, but skips every thread in `handled` — those that have
+ * an element in the section, and so are drawn from their own elements. A
+ * section can hold a small thread and still lie inside a larger one.
+ */
+export function interiorThread(parsed: ParseResult, from: number, to: number, handled: ReadonlySet<number> = new Set()): number {
   let best = -1;
   for (let ti = 0; ti < parsed.threads.length; ti++) {
+    if (handled.has(ti)) continue;
     const thread = parsed.threads[ti];
     if (thread.anchorFrom <= from && to <= thread.anchorTo) best = ti;
   }

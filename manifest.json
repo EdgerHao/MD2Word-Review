@@ -1,7 +1,7 @@
 {
   "id": "md2word-review",
   "name": "MD2Word-Review",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.13.0",
   "description": "Word-style track changes and comments in Markdown that export to native Word revisions and comments via Pandoc.",
   "author": "EdgerHao",
