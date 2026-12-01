@@ -1,6 +1,6 @@
 {
   "name": "md2word-review",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Word-style track changes and comments in Markdown, exported to native Word revisions via Pandoc.",
   "main": "main.js",
   "type": "module",

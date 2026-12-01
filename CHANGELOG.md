@@ -4,6 +4,22 @@ All notable changes to MD2Word-Review are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [SemVer](https://semver.org/).
 
+## 0.2.0 — 2026-12-01
+
+Milestone M2: the Commentator-style editing experience — three previews,
+tracked typing, tag-safe editing, gutters, clipboard tools and a vault-wide
+all-marks view.
+
+### Added
+
+- Added: three-state preview (Show all / Accepted / Rejected) with per-note memory, a status-bar and title-bar button, and commands to cycle or set a mode directly.
+- Added: tracked-changes typing mode — typing, backspace and paste become insertions, deletions and replacements; typing inside your own insertion extends it without nesting. Toggle via setting, command or status-bar button.
+- Added: correction mode keeps a deletion from cutting through a mark's tag when tracking is off.
+- Added: diff gutter marks changed lines by kind on the left; a comment gutter marks commented lines on the right. Both can be turned off.
+- Added: clipboard diff — replace a selection with the clipboard text as a character-level deletion + insertion; save a clean copy (all changes accepted); copy marked text without its tags.
+- Added: an all-marks overview listing every mark in the vault, filterable by type, author and text, with batch accept/reject by selected file.
+- Added: comments written by others can no longer be edited in place; they stay replyable.
+
 ## 0.1.1 — 2026-12-01
 
 ### Fixed
